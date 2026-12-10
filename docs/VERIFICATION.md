@@ -16,7 +16,7 @@
 | TC-08 | JS 없는 초기 HTML에 title/OG/JSON-LD/판정/기본 비중 정적 존재 | `scripts/check-dist.mjs` (빌드 산출물 검사) | ✅ |
 | TC-09 | `core/quant` UI·i18n 임포트 0, `ui` 산식·한글 하드코딩 0 | `scripts/check-arch.mjs` | ✅ |
 | TC-10 | FRED `"."` 스킵, API 실패 시 `fallback_cached` | `test/macroFeed.test.ts` (Mock fetch) | ✅ |
-| TC-11 | 429 동일 제공자 폴백(OpenRouter 4모델 체인), A 401 시 B 즉시 전환, 전부 실패 시 `rule_fallback` | `test/brief.test.ts` + `test/aiClients.test.ts` | ✅ |
+| TC-11 | Gemini 4단 폴백(Hydrogen→3.8 Flash→3.6 Flash→3.5 Flash Lite), 일일 `quota_exceeded`는 당일 소진 등록 후 즉시 다음 모델·분당 429는 백오프 재시도, 401 시 전체 중단, 전부 실패 시 `rule_fallback` | `test/brief.test.ts` + `test/aiClients.test.ts` | ✅ |
 | TC-12 | 테스트 실패 시 배포 차단, 시크릿 비노출 | `test/workflows.test.ts` (YAML 구조·순서 검사) | ✅ |
 | TC-13 | en/ko 키 100% 일치, canonical/hreflang/lang | `scripts/check-i18n.mjs` + `test/i18n.test.ts` + `check-dist` | ✅ |
 | TC-14 | 이중언어 브리프 스키마·길이제한, rule_fallback 양언어 생성 | `test/brief.test.ts` | ✅ |

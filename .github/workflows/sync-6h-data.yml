@@ -28,9 +28,7 @@ jobs:
       - name: Sync FRED macro + bilingual AI brief
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          PROVIDER_A_API_KEY: ${{ secrets.PROVIDER_A_API_KEY }}
-          PROVIDER_B_API_KEY: ${{ secrets.PROVIDER_B_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_KV_NAMESPACE_ID: ${{ vars.CF_KV_NAMESPACE_ID }}

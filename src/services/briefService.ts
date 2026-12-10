@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AI_FALLBACK_CHAIN, BRIEF_LIMITS, type ModelUsed } from '../config/aiConfig';
+import { AI_FALLBACK_CHAIN, BRIEF_LIMITS, type AiChainStep, type ModelUsed } from '../config/aiConfig';
 import type { MacroSnapshot } from './macroFeedService';
 
 export interface BriefCopy {
@@ -29,20 +29,28 @@ export const marketBriefOutputSchema = z.object({
   ko: briefCopySchema(BRIEF_LIMITS.koHeadlineMax, BRIEF_LIMITS.koFieldMax),
 });
 
+// Legacy providerA/providerB tags stay parseable so briefs committed
+// before the Gemini switch still validate; the chain never emits them.
+const MODEL_USED_VALUES = [
+  'gemini:hydrogen',
+  'gemini:3.8-flash',
+  'gemini:3.6-flash',
+  'gemini:3.5-flash-lite',
+  'providerA:primary',
+  'providerA:secondary',
+  'providerA:tertiary',
+  'providerA:quaternary',
+  'providerB:primary',
+  'providerB:secondary',
+  'rule_fallback',
+] as const;
+
 /** Full committed-file schema (wrapper + locales). Used to gate sync writes. */
 export const marketBriefSchema = z.object({
   briefId: z.string().trim().min(1),
   updatedAt: z.string().trim().min(1),
   locales: marketBriefOutputSchema,
-  modelUsed: z.enum([
-    'providerA:primary',
-    'providerA:secondary',
-    'providerA:tertiary',
-    'providerA:quaternary',
-    'providerB:primary',
-    'providerB:secondary',
-    'rule_fallback',
-  ]),
+  modelUsed: z.enum(MODEL_USED_VALUES),
 });
 
 export function parseMarketBrief(value: unknown): MarketBrief {
@@ -64,6 +72,99 @@ export interface ProviderRequest {
 
 export type ProviderClient = (request: ProviderRequest) => Promise<unknown>;
 
+/** Gemini RPD quotas reset at midnight Pacific time; this is the quota date key. */
+export function pacificQuotaDate(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Los_Angeles',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}
+
+export type ProviderErrorKind = 'daily_quota' | 'transient_rate' | 'auth' | 'model_not_found' | 'timeout' | 'other';
+
+function errorField(err: unknown, field: string): string | null {
+  if (err && typeof err === 'object') {
+    const value = (err as Record<string, unknown>)[field];
+    if (typeof value === 'string' && value.length > 0) return value;
+  }
+  return null;
+}
+
+function errorRetryAfterMs(err: unknown): number | null {
+  if (err && typeof err === 'object') {
+    const value = (err as { retryAfterMs?: unknown }).retryAfterMs;
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return value;
+  }
+  return null;
+}
+
+function errorStatus(err: unknown): number | null {
+  if (err && typeof err === 'object') {
+    const status = (err as { status?: unknown }).status;
+    if (typeof status === 'number') return status;
+  }
+  const message = err instanceof Error ? err.message : String(err);
+  const match = message.match(/\b(400|401|403|404|408|429|5\d\d)\b/);
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * Classify a provider failure into the fallback policy:
+ * - `daily_quota`: RPD exhausted for the Pacific quota day. Do not retry
+ *   the same model; mark it exhausted for the rest of the day and move on.
+ * - `transient_rate`: per-minute/per-second limit (429) or 503. Retry the
+ *   same model with exponential backoff before moving on.
+ * - `auth`: bad/missing key — abort the whole provider chain.
+ * - `model_not_found`: advance to the next model without marking quota.
+ * - everything else (timeout, 5xx, schema invalid): advance, no retry.
+ */
+export function classifyProviderError(err: unknown): ProviderErrorKind {
+  const message = err instanceof Error ? err.message : String(err);
+  const name = err instanceof Error ? err.name : '';
+  if (/provider timeout/i.test(message) || name === 'TimeoutError' || name === 'AbortError') return 'timeout';
+
+  const status = errorStatus(err);
+  const code = (errorField(err, 'errorCode') ?? errorField(err, 'code') ?? '').toLowerCase();
+  const reason = (errorField(err, 'reason') ?? '').toUpperCase();
+  const quotaId = errorField(err, 'quotaId') ?? '';
+  const quotaMetric = errorField(err, 'quotaMetric') ?? '';
+
+  if (
+    status === 401 ||
+    status === 403 ||
+    code === 'authentication' ||
+    code === 'permission_denied' ||
+    code === 'api_key_invalid' ||
+    reason === 'API_KEY_INVALID' ||
+    reason === 'PERMISSION_DENIED'
+  ) {
+    return 'auth';
+  }
+  if (status === 404 || code === 'model_not_found' || code === 'not_found') return 'model_not_found';
+
+  const dailySignal =
+    code === 'quota_exceeded' ||
+    /perday/i.test(quotaId) ||
+    /perday|per_day|requests_per_day/i.test(quotaMetric) ||
+    /\bper\s*day\b/i.test(message);
+  if (status === 429 && dailySignal) return 'daily_quota';
+  if (code === 'quota_exceeded') return 'daily_quota';
+
+  if (
+    status === 429 ||
+    status === 408 ||
+    status === 503 ||
+    code === 'rate_limit_exceeded' ||
+    code === 'too_many_requests' ||
+    reason === 'RATE_LIMIT_EXCEEDED'
+  ) {
+    return 'transient_rate';
+  }
+  return 'other';
+}
+
 export interface BriefFallbackTemplates {
   en: BriefCopy;
   ko: BriefCopy;
@@ -73,6 +174,8 @@ export interface ProviderStepError {
   provider: string;
   model: string;
   status: number | null;
+  classification: ProviderErrorKind;
+  errorCode: string | null;
   message: string;
 }
 
@@ -80,10 +183,26 @@ export interface GenerateBriefOptions {
   snapshot: MacroSnapshot;
   clients: Partial<Record<string, ProviderClient>>;
   fallbackTemplates: BriefFallbackTemplates;
-  chain?: typeof AI_FALLBACK_CHAIN;
+  chain?: ReadonlyArray<AiChainStep>;
   now?: Date;
+  /** Models already known to be RPD-exhausted for today's Pacific quota day. */
+  exhaustedModels?: Iterable<string>;
+  /** Persist a newly exhausted model (e.g. to KV) as soon as it is detected. */
+  onQuotaExhausted?: (model: string) => void | Promise<void>;
   onStepError?: (error: ProviderStepError) => void;
+  /** Injectable for tests; defaults to a real timer. */
+  sleep?: (ms: number) => Promise<void>;
+  /** Injectable for tests; defaults to Math.random. */
+  random?: () => number;
 }
+
+const MAX_TRANSIENT_RETRIES = 2;
+const TRANSIENT_BACKOFF_MS = [1000, 4000] as const;
+// If the API asks us to wait longer than this, falling through to the
+// next model (a different quota bucket) is faster than waiting.
+const TRANSIENT_RETRY_AFTER_CAP_MS = 15000;
+
+const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 function fillTemplate(template: string, snapshot: MacroSnapshot): string {
   const values: Record<string, string> = {
@@ -131,16 +250,6 @@ export function buildRuleFallbackBrief(
   };
 }
 
-function errorStatus(err: unknown): number | null {
-  if (err && typeof err === 'object') {
-    const status = (err as { status?: unknown }).status;
-    if (typeof status === 'number') return status;
-  }
-  const message = err instanceof Error ? err.message : String(err);
-  const match = message.match(/\b(401|403|429|5\d\d)\b/);
-  return match ? Number(match[1]) : null;
-}
-
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`provider timeout after ${timeoutMs}ms`)), timeoutMs);
@@ -157,63 +266,88 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   });
 }
 
-function modelTag(provider: string, indexWithinProvider: number): ModelUsed {
-  if (provider === 'providerA') {
-    if (indexWithinProvider === 0) return 'providerA:primary';
-    if (indexWithinProvider === 1) return 'providerA:secondary';
-    if (indexWithinProvider === 2) return 'providerA:tertiary';
-    return 'providerA:quaternary';
-  }
-  return indexWithinProvider === 0 ? 'providerB:primary' : 'providerB:secondary';
-}
-
 export async function generateMarketBrief(options: GenerateBriefOptions): Promise<MarketBrief> {
   const chain = options.chain ?? AI_FALLBACK_CHAIN;
   const now = options.now ?? new Date();
   const promptInput = JSON.stringify(options.snapshot);
-  const seenPerProvider = new Map<string, number>();
+  const sleep = options.sleep ?? defaultSleep;
+  const random = options.random ?? Math.random;
   const authFailedProviders = new Set<string>();
+  // Models whose daily (Pacific) quota is exhausted: seeded from the
+  // caller (persisted state) and grown when a quota_exceeded arrives.
+  const exhausted = new Set<string>(options.exhaustedModels ?? []);
+  const attemptsByModel = new Map<string, number>();
 
   for (const step of chain) {
     if (authFailedProviders.has(step.provider)) continue;
+    if (exhausted.has(step.model)) continue;
     const client = options.clients[step.provider];
-    const indexWithin = seenPerProvider.get(step.provider) ?? 0;
-    seenPerProvider.set(step.provider, indexWithin + 1);
-
     if (!client) {
       authFailedProviders.add(step.provider);
       continue;
     }
 
-    try {
-      const raw = await withTimeout(
-        client({
+    let transientRetries = 0;
+    for (;;) {
+      const attempts = attemptsByModel.get(step.model) ?? 0;
+      if (attempts >= step.rpd) break;
+      attemptsByModel.set(step.model, attempts + 1);
+      try {
+        const raw = await withTimeout(
+          client({
+            provider: step.provider,
+            model: step.model,
+            snapshot: options.snapshot,
+            promptInput,
+            timeoutMs: step.timeoutMs,
+          }),
+          step.timeoutMs,
+        );
+        const parsed = marketBriefOutputSchema.parse(raw);
+        const stamp = now.toISOString();
+        return {
+          briefId: stamp.replace(/\.\d{3}Z$/, 'Z'),
+          updatedAt: stamp,
+          locales: { en: parsed.en, ko: parsed.ko },
+          modelUsed: step.tag,
+        };
+      } catch (err) {
+        const classification = classifyProviderError(err);
+        options.onStepError?.({
           provider: step.provider,
           model: step.model,
-          snapshot: options.snapshot,
-          promptInput,
-          timeoutMs: step.timeoutMs,
-        }),
-        step.timeoutMs,
-      );
-      const parsed = marketBriefOutputSchema.parse(raw);
-      const stamp = now.toISOString();
-      return {
-        briefId: stamp.replace(/\.\d{3}Z$/, 'Z'),
-        updatedAt: stamp,
-        locales: { en: parsed.en, ko: parsed.ko },
-        modelUsed: modelTag(step.provider, indexWithin),
-      };
-    } catch (err) {
-      const status = errorStatus(err);
-      if (status === 401 || status === 403) authFailedProviders.add(step.provider);
-      options.onStepError?.({
-        provider: step.provider,
-        model: step.model,
-        status,
-        message: err instanceof Error ? err.message : String(err),
-      });
-      continue;
+          status: errorStatus(err),
+          classification,
+          errorCode: errorField(err, 'errorCode') ?? errorField(err, 'code'),
+          message: err instanceof Error ? err.message : String(err),
+        });
+
+        if (classification === 'auth') {
+          authFailedProviders.add(step.provider);
+          break;
+        }
+        if (classification === 'daily_quota') {
+          const newlyExhausted = !exhausted.has(step.model);
+          exhausted.add(step.model);
+          if (newlyExhausted && options.onQuotaExhausted) {
+            try {
+              await options.onQuotaExhausted(step.model);
+            } catch {
+              // Persistence is best-effort; the in-run set already applies.
+            }
+          }
+          break;
+        }
+        if (classification === 'transient_rate' && transientRetries < MAX_TRANSIENT_RETRIES) {
+          const retryAfterMs = errorRetryAfterMs(err);
+          if (retryAfterMs != null && retryAfterMs > TRANSIENT_RETRY_AFTER_CAP_MS) break;
+          const base = retryAfterMs ?? TRANSIENT_BACKOFF_MS[transientRetries];
+          transientRetries += 1;
+          await sleep(base + Math.floor(random() * 250));
+          continue;
+        }
+        break;
+      }
     }
   }
 
