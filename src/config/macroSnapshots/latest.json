@@ -1,13 +1,13 @@
 {
   "asOfDate": "2026-12-10",
   "fedFunds": {
-    "lower": 4,
-    "upper": 4.25,
-    "mid": 4.125
+    "lower": 3.75,
+    "upper": 4,
+    "mid": 3.875
   },
   "dotPlot": {
     "y2026": 4.125,
-    "y2027": 4.625,
+    "y2027": 3.6,
     "y2028": 4.125,
     "y2029": 3.6,
     "longerRun": 3.4
@@ -20,13 +20,13 @@
     "longerRun": 3.2
   },
   "treasuryYields": {
-    "y2": 4.78,
-    "y10": 4.92,
-    "y20": 5.35
+    "y2": 4.83,
+    "y10": 5.01,
+    "y20": 5.42
   },
   "marketIndices": {
-    "sp500": 6845.2,
-    "vix": 16.4
+    "sp500": 7257.08,
+    "vix": 21.83
   },
   "macro": {
     "pce2026": 3.7,
@@ -36,5 +36,5 @@
     "gdp2026": 2.9,
     "gdp2027": 2.5
   },
-  "sourceStatus": "fallback_cached"
+  "sourceStatus": "live"
 }
