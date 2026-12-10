@@ -1,0 +1,25 @@
+---
+import Layout from '../../layouts/BaseLayout.astro';
+import snapshot from '../../config/macroSnapshots/2026-12.json';
+import en from '../../i18n/locales/en.json';
+import { t } from '../../i18n/index';
+
+export function getStaticPaths() {
+  return [{ params: { ym: '2026-12' } }];
+}
+const { ym } = Astro.params;
+const title = t('en', en.archive.fomcTitle, { ym: ym ?? '' });
+---
+<Layout locale="en" path={`/fomc/${ym}`}>
+  <main class="dw-wrap">
+    <section class="card">
+      <h1>{title}</h1>
+      <div class="kv"><span>{en.archive.fedFunds}</span><b class="num">{snapshot.fedFunds.lower.toFixed(2)}% – {snapshot.fedFunds.upper.toFixed(2)}%</b></div>
+      <div class="kv"><span>{en.archive.dotPath}</span><b class="num">{snapshot.dotPlot.y2026}% / {snapshot.dotPlot.y2027}% / {snapshot.dotPlot.y2028}% / {snapshot.dotPlot.y2029}% / {snapshot.dotPlot.longerRun}%</b></div>
+      <div class="kv"><span>{en.archive.yields}</span><b class="num">{snapshot.treasuryYields.y2}% / {snapshot.treasuryYields.y10}% / {snapshot.treasuryYields.y20}%</b></div>
+      <div class="kv"><span>{en.archive.indices}</span><b class="num">{snapshot.marketIndices.sp500} / {snapshot.marketIndices.vix}</b></div>
+      <div class="kv"><span>{en.archive.sourceStatus}</span><b>{snapshot.sourceStatus}</b></div>
+      <p><a href="/">{en.archive.backHome}</a></p>
+    </section>
+  </main>
+</Layout>

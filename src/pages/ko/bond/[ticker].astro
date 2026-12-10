@@ -1,0 +1,20 @@
+---
+import Layout from '../../../layouts/BaseLayout.astro';
+import { DotWayApp } from '../../../ui/components/DotWayApp';
+import snapshot from '../../../config/macroSnapshots/latest.json';
+import brief from '../../../config/macroSnapshots/latestBrief.json';
+import { RANGES, type BondKey } from '../../../config/quantParams';
+
+export function getStaticPaths() {
+  return [
+    { params: { ticker: 'tlt' }, props: { bond: 'TLT' as BondKey } },
+    { params: { ticker: 'ief' }, props: { bond: 'IEF' as BondKey } },
+    { params: { ticker: 'agg' }, props: { bond: 'AGG' as BondKey } },
+  ];
+}
+const { ticker } = Astro.params;
+const { bond } = Astro.props as { bond: BondKey };
+---
+<Layout locale="ko" path={`/ko/bond/${ticker}`}>
+  <DotWayApp client:load locale="ko" currentPath={`/ko/bond/${ticker}`} snapshot={snapshot} brief={brief} ranges={RANGES} initialBond={bond} />
+</Layout>

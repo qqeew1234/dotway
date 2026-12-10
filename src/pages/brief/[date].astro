@@ -1,0 +1,25 @@
+---
+import Layout from '../../layouts/BaseLayout.astro';
+import brief from '../../config/macroSnapshots/latestBrief.json';
+import en from '../../i18n/locales/en.json';
+import { t } from '../../i18n/index';
+
+export function getStaticPaths() {
+  return [{ params: { date: '2026-12-10' } }];
+}
+const { date } = Astro.params;
+const copy = brief.locales.en;
+---
+<Layout locale="en" path={`/brief/${date}`}>
+  <main class="dw-wrap">
+    <section class="card">
+      <h1>{t('en', en.archive.briefTitle, { date: date ?? '' })}</h1>
+      <h2>{copy.headline}</h2>
+      <p>{copy.marketMove}</p>
+      <p>{copy.verdictImpact}</p>
+      <p>{copy.watchToday}</p>
+      <p class="neu">{brief.updatedAt} · {brief.modelUsed}</p>
+      <p><a href="/">{en.archive.backHome}</a></p>
+    </section>
+  </main>
+</Layout>

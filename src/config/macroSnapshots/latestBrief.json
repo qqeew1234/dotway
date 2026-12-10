@@ -1,0 +1,19 @@
+{
+  "briefId": "2026-12-10T06:00Z",
+  "updatedAt": "2026-12-10T06:00:00.000Z",
+  "locales": {
+    "en": {
+      "headline": "Yields 4.92% (10Y) · Fed funds 4.13% — DotWay verdict unchanged",
+      "marketMove": "2Y 4.78% · 10Y 4.92% · 20Y 5.35% · S&P 500 6845.2 · VIX 16.4.",
+      "verdictImpact": "Official Dot Plot path still drives the allocation; no manual override detected.",
+      "watchToday": "Watch Fed speakers and upcoming US inflation data for any Dot Plot revision."
+    },
+    "ko": {
+      "headline": "10년물 4.92% · 기준금리 4.13% — DotWay 판정 유지",
+      "marketMove": "2년물 4.78% · 10년물 4.92% · 20년물 5.35% · S&P 500 6845.2 · VIX 16.4.",
+      "verdictImpact": "공식 점도표 경로가 배분을 계속 결정하며 수동 개입은 없습니다.",
+      "watchToday": "연준 인사 발언과 미국 인플레이션 지표에서 점도표 수정 신호를 확인하세요."
+    }
+  },
+  "modelUsed": "rule_fallback"
+}

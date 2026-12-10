@@ -1,0 +1,187 @@
+{
+  "seo": {
+    "title": "DotWay | Fed Dot Plot USD Asset Allocation & TLT Sell Calculator",
+    "description": "Instant USD ETF allocation (SGOV, SCHD, GLD) and existing bond (TLT, IEF, AGG) hold-vs-switch calculator grounded in the latest FOMC Dot Plot and US Treasury yields.",
+    "ogTitle": "FOMC Done. Bonds or Stocks With Your USD Today? | DotWay",
+    "ogDescription": "See your optimal USD ETF mix and simulate holding vs. switching underwater TLT/IEF bonds in 3 seconds."
+  },
+  "nav": {
+    "brandTagline": "Your USD allocation, the Dot Way.",
+    "shareScenario": "Share Scenario",
+    "copyUsdPlan": "Copy USD Plan",
+    "copied": "Copied!",
+    "linkCopied": "Scenario link copied",
+    "themeLight": "Light",
+    "themeDark": "Dark"
+  },
+  "freshness": {
+    "updatedAgo": "Updated {date}",
+    "live": "FRED Live",
+    "cached": "Cached Snapshot"
+  },
+  "hero": {
+    "title": "FOMC Done. Bonds or Stocks With Your USD Today?",
+    "subtitle": "The Fed's Dot Plot just voted. See exactly where your new USD should go — and whether to sell the bonds you already own.",
+    "tickerLabel": "6h Market Brief",
+    "expand": "Tap to expand",
+    "collapse": "Tap to collapse"
+  },
+  "verdicts": {
+    "replace_6040_high": {
+      "badge": "Replace 60/40 — Rate-Hiking Cycle",
+      "title": "Park in cash-like assets, buy value & hedges. Long bonds are not the trade yet.",
+      "body": "The Dot Plot still points up in 2027, so duration gets punished first. Short T-Bills pay you to wait while value stocks and inflation hedges do the heavy lifting."
+    },
+    "shift_cash_value": {
+      "badge": "Shift Defensive — Mixed Signals",
+      "title": "Favor cash and value over growth and long duration.",
+      "body": "With hikes largely priced but not finished, keep dry powder in T-Bills, tilt equities to value and dividends, and add long bonds only gradually."
+    },
+    "rebuild_bonds": {
+      "badge": "Rebuild Duration — Cuts Ahead",
+      "title": "The Dot Plot now rewards duration again. Rebuild long bonds.",
+      "body": "Expected rate cuts flip the math: long Treasuries gain price as yields fall. Rotate back toward TLT/IEF and trim idle cash."
+    }
+  },
+  "summary": {
+    "cash": "Cash",
+    "equities": "Equities",
+    "hedgesBonds": "Hedges/Bonds"
+  },
+  "macroStrip": {
+    "ffr": "Fed Funds (mid)",
+    "dot2027": "2027 Dot",
+    "yields": "10Y / 20Y Treasury",
+    "pceGdp": "PCE 2026 / GDP 2026",
+    "sp500": "S&P 500",
+    "vix": "VIX"
+  },
+  "dock": {
+    "dotPlot": "Fed Dot Plot (Auto)",
+    "customSliders": "Custom Sliders",
+    "sliders": "Sliders",
+    "resetOfficial": "Reset to Official Dot Plot",
+    "close": "Close",
+    "summaryOfficial": "Official Dec 2026 Dot Plot",
+    "summaryCustom": "2027 {r27}% · 2028 {r28}%",
+    "r2027": "2027 year-end fed funds",
+    "r2028": "2028 year-end fed funds",
+    "bondDelta": "Bond yield change by 2028 (2Y)",
+    "bondShock": "Shock: near-term yield spike",
+    "manualNote": "Bond sliders follow the top rates until you move them yourself."
+  },
+  "controls": {
+    "budgetLabel": "New USD to invest",
+    "budgetUsd": "USD",
+    "presets": {
+      "k1": "$1K",
+      "k10": "$10K",
+      "k50": "$50K",
+      "k100": "$100K"
+    }
+  },
+  "allocation": {
+    "title": "New USD — Buy Plan",
+    "subtitle": "Where fresh dollars go today, by asset class. Amounts follow your sliders and budget instantly.",
+    "colCategory": "Asset class",
+    "colTickers": "Example ETFs",
+    "colWeight": "Weight",
+    "colAmount": "Amount",
+    "colVs6040": "vs 60/40",
+    "total": "Total",
+    "categories": {
+      "shortCash": { "name": "US T-Bills / Money Market", "tickers": "SGOV · BIL · USFR" },
+      "valueEquity": { "name": "US Value / Dividend Stocks", "tickers": "SCHD · VTV · XLF · XLP" },
+      "inflationHedge": { "name": "Gold / Commodities / TIPS", "tickers": "GLD · TIP · SCHP · DBC" },
+      "growthEquity": { "name": "US Growth / Tech Stocks", "tickers": "QQQ · VUG · VOO" },
+      "floatingBond": { "name": "Floating-Rate / Short Credit", "tickers": "FLOT · VCSH" },
+      "longBonds": { "name": "US Long / Intermediate Treasuries", "tickers": "TLT · IEF · AGG" }
+    }
+  },
+  "bond": {
+    "title": "Bonds You Already Own — Hold or Switch?",
+    "subtitle": "Simulate holding vs. switching part or all of an underwater Treasury ETF into US value stocks or T-Bills over the next 2 years.",
+    "selectBond": "Your bond",
+    "lossLabel": "Current loss vs principal",
+    "sellLabel": "Custom sell %",
+    "applyRecommended": "Apply Recommended",
+    "destStock": "US Value Stocks (SCHD·VTV)",
+    "destSgov": "T-Bills (SGOV)",
+    "switchTo": "Switch proceeds to",
+    "recommended": "Recommended",
+    "customPartial": "Custom Partial Sell",
+    "fullSale": "100% Full Sale",
+    "keepBond": "Keep Bond",
+    "switchAmount": "Switch",
+    "projected2y": "2Y Projected Value",
+    "netVsPrincipal": "Net vs Principal",
+    "lockedLossToday": "Locked-In Loss Today",
+    "stressDrawdown": "Stress Drawdown",
+    "principalLabel": "Principal",
+    "bondYtm": "Yield (YTM)",
+    "bondDuration": "Duration"
+  },
+  "charts": {
+    "dotTitle": "FOMC Official Dot Plot Path",
+    "compareTitle": "Traditional 60/40 vs DotWay USD Allocation",
+    "longerRun": "Longer run",
+    "officialDec": "Dec 2026 (official)",
+    "officialSep": "Sep 2026",
+    "customPath": "Your scenario",
+    "dotway": "DotWay",
+    "traditional": "Traditional 60/40"
+  },
+  "faq": {
+    "title": "Frequently Asked Questions",
+    "q1": "Why replace the traditional 60/40 portfolio during a rate-hiking cycle?",
+    "a1": "When the Fed Dot Plot points to further hikes, long-term bonds lose value as yields rise, so the bond leg of a 60/40 stops cushioning equity risk and instead adds duration losses. DotWay shifts new money toward T-Bills that currently yield around 4–5%, value and dividend stocks whose earnings are less rate-sensitive, and inflation hedges, then rebuilds duration only when the Dot Plot turns to cuts.",
+    "q2": "Should I sell underwater TLT/IEF bonds now and switch to US value stocks (SCHD) or SGOV?",
+    "a2": "It depends on how deep the loss is and where yields go next. If 2-year-ahead yields stay 50bp or more higher, selling 55–70% and switching avoids further duration losses. If cuts are coming, TLT rebounds sharply and holding often wins, while IEF/AGG can still benefit from a partial 25–40% switch. Run both paths in the simulator above — it shows the 2-year value, today's locked-in loss, and a stress drawdown side by side.",
+    "q3": "How does the Fed FOMC Dot Plot determine DotWay's ETF weights?",
+    "a3": "DotWay converts the 2027 and 2028 year-end Dot Plot medians into a hike-pressure index. Higher expected rates cut the long-bond weight, raise T-Bill cash, and tilt equities toward value; expected cuts restore duration. The current official path (2027: 4.625%, 2028: 4.125%) produces Cash 34% · Equities 39% · Hedges/Bonds 27%.",
+    "q4": "When is the right macro trigger to rebuild long-duration Treasury (TLT/IEF) exposure?",
+    "a4": "Rebuild when the Dot Plot median for the following year falls below the current fed funds mid — the first expected cut — and inflation (core PCE) is trending toward target. In DotWay's model that is when the long-bond weight automatically climbs back toward its 42% cap and the recommended TLT sell percentage drops to 0%."
+  },
+  "footer": {
+    "disclaimer": "Informational & Educational Only — Not Financial Advice. DotWay shows scenario math based on public macro data; it is not a recommendation to buy or sell any security. Past performance and modeled projections do not guarantee future results.",
+    "sources": "Sources: Federal Reserve FOMC Summary of Economic Projections, U.S. Treasury daily yields, FRED (Federal Reserve Economic Data).",
+    "triggersTitle": "What flips the verdict?",
+    "trigger1": "A Dot Plot median revised below the current fed funds rate — duration becomes the trade again.",
+    "trigger2": "10Y/20Y Treasury yields falling 50bp+ from their highs — rebuild TLT/IEF exposure.",
+    "trigger3": "Core PCE trending to 2% with rising jobless claims — the Fed pivots, and cash weights shrink fast."
+  },
+  "export": {
+    "reportTitle": "DotWay USD Plan",
+    "buyPlan": "New USD buy plan ({budget})",
+    "bondPlan": "Existing bond decision",
+    "scenario": "Scenario: 2027 {r27}% · 2028 {r28}%"
+  },
+  "brief": {
+    "updatedAt": "Updated {time}",
+    "modelRule": "Rule-based brief",
+    "modelAi": "AI brief",
+    "fields": {
+      "headline": "Headline",
+      "marketMove": "Market move",
+      "verdictImpact": "Verdict impact",
+      "watchToday": "Watch today"
+    }
+  },
+  "briefFallback": {
+    "headline": "Yields {y10}% (10Y) · Fed funds {ffr}% — DotWay verdict unchanged",
+    "marketMove": "2Y {y2}% · 10Y {y10}% · 20Y {y20}% · S&P 500 {sp500} · VIX {vix}.",
+    "verdictImpact": "Official Dot Plot path still drives the allocation; no manual override detected.",
+    "watchToday": "Watch Fed speakers and upcoming US inflation data for any Dot Plot revision."
+  },
+  "archive": {
+    "fomcTitle": "FOMC Snapshot {ym}",
+    "briefTitle": "Market Brief {date}",
+    "backHome": "Back to today's verdict",
+    "viewAll": "View archive",
+    "fedFunds": "Fed funds target range",
+    "dotPath": "Dot Plot path (2026 / 2027 / 2028 / 2029 / Longer run)",
+    "yields": "Treasury yields (2Y / 10Y / 20Y)",
+    "indices": "S&P 500 / VIX",
+    "sourceStatus": "Data status"
+  }
+}
