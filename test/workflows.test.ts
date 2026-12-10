@@ -36,6 +36,7 @@ describe('TC-12 GitHub Actions pipeline structure (mock/no-key validation)', () 
     expect(raw).toContain('git push');
     expect(raw).toContain('wrangler pages deploy dist --project-name=dotway');
     expect(raw).toContain('secrets.FRED_API_KEY');
+    expect(raw).toContain('secrets.OPENROUTER_API_KEY');
     expect(raw).toContain('secrets.PROVIDER_A_API_KEY');
     expect(raw).toContain('secrets.PROVIDER_B_API_KEY');
   });

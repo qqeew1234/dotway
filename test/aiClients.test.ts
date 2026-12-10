@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGeminiClient, createOpenAIClient, ProviderHttpError } from '../src/services/aiClients';
+import { createOpenAIClient, createOpenRouterClient, ProviderHttpError } from '../src/services/aiClients';
 import type { MacroSnapshot } from '../src/services/macroFeedService';
 
 const snapshot: MacroSnapshot = {
@@ -18,26 +18,56 @@ const valid = {
 };
 
 describe('provider clients with mocked fetch (TC-11 transport)', () => {
-  it('Gemini client parses structured JSON and sends JSON mime type', async () => {
+  it('OpenRouter client posts to /api/v1/chat/completions with reasoning budget for muse models', async () => {
     let seenUrl = '';
-    let seenBody = '';
+    let seenBody: Record<string, unknown> = {};
+    let seenHeaders: Record<string, string> = {};
     const fetchFn = (async (url: string, init?: RequestInit) => {
       seenUrl = String(url);
-      seenBody = String(init?.body ?? '');
+      seenBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      seenHeaders = (init?.headers ?? {}) as Record<string, string>;
       return {
         ok: true,
         status: 200,
-        json: async () => ({
-          candidates: [{ content: { parts: [{ text: JSON.stringify(valid) }] } }],
-        }),
+        json: async () => ({ choices: [{ message: { content: JSON.stringify(valid) } }] }),
       };
     }) as unknown as typeof fetch;
-    const client = createGeminiClient({ apiKey: 'test-key', fetchFn });
-    const out = await client({ provider: 'providerA', model: 'gemini-2.5-flash', snapshot, promptInput: JSON.stringify(snapshot) });
+    const client = createOpenRouterClient({ apiKey: 'test-key', fetchFn });
+    const out = await client({
+      provider: 'providerA',
+      model: 'meta/muse-ember-1.1:free',
+      snapshot,
+      promptInput: JSON.stringify(snapshot),
+      timeoutMs: 20000,
+    });
     expect(out).toEqual(valid);
-    expect(seenUrl).toContain('gemini-2.5-flash:generateContent');
-    expect(seenBody).toContain('responseMimeType');
-    expect(seenBody).toContain('4.92');
+    expect(seenUrl).toBe('https://openrouter.ai/api/v1/chat/completions');
+    expect(seenHeaders.Authorization).toBe('Bearer test-key');
+    expect(seenBody.model).toBe('meta/muse-ember-1.1:free');
+    expect(seenBody.max_tokens).toBe(2000);
+    expect(seenBody.reasoning).toEqual({ effort: 'medium' });
+    expect(JSON.stringify(seenBody)).toContain('4.92');
+  });
+
+  it('OpenRouter client omits reasoning param for non-muse fallback models', async () => {
+    let seenBody: Record<string, unknown> = {};
+    const fetchFn = (async (_url: string, init?: RequestInit) => {
+      seenBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ choices: [{ message: { content: JSON.stringify(valid) } }] }),
+      };
+    }) as unknown as typeof fetch;
+    const client = createOpenRouterClient({ apiKey: 'test-key', fetchFn });
+    await client({
+      provider: 'providerA',
+      model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+      snapshot,
+      promptInput: '{}',
+    });
+    expect(seenBody.model).toBe('nvidia/nemotron-3-ultra-550b-a55b:free');
+    expect(seenBody.reasoning).toBeUndefined();
   });
 
   it('OpenAI client parses chat completion JSON', async () => {
@@ -56,12 +86,12 @@ describe('provider clients with mocked fetch (TC-11 transport)', () => {
 
   it('HTTP errors preserve status so the fallback chain can short-circuit on 401', async () => {
     const fetchFn = (async () => ({ ok: false, status: 401, json: async () => ({}) })) as unknown as typeof fetch;
-    const client = createGeminiClient({ apiKey: 'bad', fetchFn });
+    const client = createOpenRouterClient({ apiKey: 'bad', fetchFn });
     await expect(
-      client({ provider: 'providerA', model: 'gemini-2.5-flash', snapshot, promptInput: '{}' }),
+      client({ provider: 'providerA', model: 'meta/muse-ember-1.1:free', snapshot, promptInput: '{}' }),
     ).rejects.toMatchObject({ status: 401 });
     await expect(
-      client({ provider: 'providerA', model: 'gemini-2.5-flash', snapshot, promptInput: '{}' }),
+      client({ provider: 'providerA', model: 'meta/muse-ember-1.1:free', snapshot, promptInput: '{}' }),
     ).rejects.toBeInstanceOf(ProviderHttpError);
   });
 });

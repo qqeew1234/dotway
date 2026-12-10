@@ -41,11 +41,20 @@ function httpError(status: number): Error {
 describe('TC-11 provider fallback chain', () => {
   it('429 on primary falls back to same-provider secondary', async () => {
     const clientA: ProviderClient = vi.fn(async ({ model }) => {
-      if (model === 'gemini-2.5-flash') throw httpError(429);
+      if (model === 'meta/muse-ember-1.1:free') throw httpError(429);
       return validOutput;
     });
     const brief = await generateMarketBrief({ snapshot, clients: { providerA: clientA }, fallbackTemplates: templates });
     expect(brief.modelUsed).toBe('providerA:secondary');
+  });
+
+  it('429 on primary and secondary falls back to tertiary (nemotron VL)', async () => {
+    const clientA: ProviderClient = vi.fn(async ({ model }) => {
+      if (model === 'nvidia/nemotron-3.5-super-vl:free') return validOutput;
+      throw httpError(429);
+    });
+    const brief = await generateMarketBrief({ snapshot, clients: { providerA: clientA }, fallbackTemplates: templates });
+    expect(brief.modelUsed).toBe('providerA:tertiary');
   });
 
   it('401 on provider A skips its secondary and goes straight to provider B', async () => {
@@ -64,7 +73,7 @@ describe('TC-11 provider fallback chain', () => {
 
   it('schema-invalid output advances to the next model', async () => {
     const clientA: ProviderClient = vi.fn(async ({ model }) =>
-      model === 'gemini-2.5-flash' ? { en: { headline: '' }, ko: {} } : validOutput,
+      model === 'meta/muse-ember-1.1:free' ? { en: { headline: '' }, ko: {} } : validOutput,
     );
     const brief = await generateMarketBrief({ snapshot, clients: { providerA: clientA }, fallbackTemplates: templates });
     expect(brief.modelUsed).toBe('providerA:secondary');

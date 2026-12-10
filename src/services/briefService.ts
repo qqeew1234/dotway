@@ -34,6 +34,7 @@ export interface ProviderRequest {
   model: string;
   snapshot: MacroSnapshot;
   promptInput: string;
+  timeoutMs?: number;
 }
 
 export type ProviderClient = (request: ProviderRequest) => Promise<unknown>;
@@ -124,7 +125,12 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
 }
 
 function modelTag(provider: string, indexWithinProvider: number): ModelUsed {
-  if (provider === 'providerA') return indexWithinProvider === 0 ? 'providerA:primary' : 'providerA:secondary';
+  if (provider === 'providerA') {
+    if (indexWithinProvider === 0) return 'providerA:primary';
+    if (indexWithinProvider === 1) return 'providerA:secondary';
+    if (indexWithinProvider === 2) return 'providerA:tertiary';
+    return 'providerA:quaternary';
+  }
   return indexWithinProvider === 0 ? 'providerB:primary' : 'providerB:secondary';
 }
 
@@ -148,7 +154,13 @@ export async function generateMarketBrief(options: GenerateBriefOptions): Promis
 
     try {
       const raw = await withTimeout(
-        client({ provider: step.provider, model: step.model, snapshot: options.snapshot, promptInput }),
+        client({
+          provider: step.provider,
+          model: step.model,
+          snapshot: options.snapshot,
+          promptInput,
+          timeoutMs: step.timeoutMs,
+        }),
         step.timeoutMs,
       );
       const parsed = marketBriefOutputSchema.parse(raw);

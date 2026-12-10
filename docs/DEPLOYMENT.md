@@ -5,7 +5,7 @@
 > DNS CNAME(Proxied) 등록, GitHub Actions 배포 1회 성공 확인.
 > `CLOUDFLARE_API_TOKEN`(토큰명 `dotway-github-actions`, Pages Read/Write 스코프)·
 > `CLOUDFLARE_ACCOUNT_ID` Secret 등록 완료.
-> **남은 항목은 아래 3개 키(FRED/Gemini/OpenAI)뿐**입니다. 키는 GitHub Actions
+> **남은 항목은 아래 3개 키(FRED/OpenRouter/OpenAI)뿐**입니다. 키는 GitHub Actions
 > Secrets에만 넣고, 프론트 빌드 env(`PUBLIC_*` 등)에는 절대 주입하지 않습니다.
 
 ## 1. GitHub 저장소 — ✅ 생성 완료 (qqeew1234/dotway, public, 기본 브랜치 main)
@@ -26,14 +26,14 @@ gh repo create dotway --source=. --push
 | `CLOUDFLARE_API_TOKEN` | ✅ 등록 완료 (토큰 `dotway-github-actions`, Pages Read/Write) | Actions 배포 전용. 회전 시 Cloudflare에서 토큰 재발급 후 `gh secret set CLOUDFLARE_API_TOKEN` |
 | `CLOUDFLARE_ACCOUNT_ID` | ✅ 등록 완료 | Pages 프로젝트 계정 ID |
 | `FRED_API_KEY` | ⏳ 등록 필요 | https://fred.stlouisfed.org/docs/api/fred/ (무료). 없으면 `fallback_cached`로 동작 |
-| `PROVIDER_A_API_KEY` | ⏳ 등록 필요 | Google AI Studio (Gemini). 없으면 해당 폴백 단계 스킵 |
-| `PROVIDER_B_API_KEY` | ⏳ 등록 필요 | OpenAI 플랫폼. 없으면 해당 폴백 단계 스킵 |
+| `OPENROUTER_API_KEY` | ⏳ 등록 필요 | OpenRouter (https://openrouter.ai). Provider A 폴백 체인: `meta/muse-ember-1.1:free` → `nvidia/nemotron-3-ultra-550b-a55b:free` → `nvidia/nemotron-3.5-super-vl:free` → `openrouter/free`. 별칭 `PROVIDER_A_API_KEY`도 동일하게 인식 |
+| `PROVIDER_B_API_KEY` | ⏳ 등록 필요 | OpenAI 플랫폼 (Provider B). 없으면 해당 폴백 단계 스킵 |
 
 남은 3개 등록 명령 (값은 본인 키로 교체):
 
 ```bash
 gh secret set FRED_API_KEY        --repo qqeew1234/dotway
-gh secret set PROVIDER_A_API_KEY  --repo qqeew1234/dotway
+gh secret set OPENROUTER_API_KEY  --repo qqeew1234/dotway
 gh secret set PROVIDER_B_API_KEY  --repo qqeew1234/dotway
 ```
 

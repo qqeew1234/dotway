@@ -31,29 +31,88 @@ function parseJsonText(text: string): unknown {
   return JSON.parse(trimmed.slice(start, end + 1)) as unknown;
 }
 
-export interface GeminiClientOptions {
-  apiKey: string;
-  fetchFn?: typeof fetch;
+function timeoutSignal(timeoutMs?: number): AbortSignal | undefined {
+  const ms = timeoutMs && timeoutMs > 0 ? timeoutMs : 8000;
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return AbortSignal.timeout(ms);
+  }
+  return undefined;
 }
 
-export function createGeminiClient(options: GeminiClientOptions): ProviderClient {
+interface ChatCompletionJson {
+  choices?: Array<{ message?: { content?: string | null } }>;
+}
+
+function buildChatBody(request: ProviderRequest, extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    model: request.model,
+    temperature: 0.2,
+    max_tokens: 2000,
+    response_format: { type: 'json_object' },
+    messages: [
+      { role: 'system', content: 'Return only JSON matching the requested brief schema.' },
+      { role: 'user', content: buildPrompt(request) },
+    ],
+    ...extra,
+  };
+}
+
+async function postChatCompletion(
+  url: string,
+  apiKey: string,
+  body: Record<string, unknown>,
+  timeoutMs: number | undefined,
+  fetchFn: typeof fetch,
+  providerLabel: string,
+  extraHeaders: Record<string, string> = {},
+): Promise<unknown> {
+  const res = await fetchFn(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+      ...extraHeaders,
+    },
+    body: JSON.stringify(body),
+    signal: timeoutSignal(timeoutMs),
+  });
+  if (!res.ok) throw new ProviderHttpError(res.status, `${providerLabel} HTTP ${res.status}`);
+  const json = (await res.json()) as ChatCompletionJson;
+  const text = json.choices?.[0]?.message?.content ?? '';
+  return parseJsonText(text);
+}
+
+export interface OpenRouterClientOptions {
+  apiKey: string;
+  fetchFn?: typeof fetch;
+  baseURL?: string;
+}
+
+/**
+ * Provider A: OpenRouter (OpenAI-compatible endpoint).
+ * Used with the model chain in config/aiConfig.ts:
+ * meta/muse-ember-1.1:free → nvidia/nemotron-3-ultra-550b-a55b:free →
+ * nvidia/nemotron-3.5-super-vl:free → openrouter/free
+ */
+export function createOpenRouterClient(options: OpenRouterClientOptions): ProviderClient {
   const fetchFn = options.fetchFn ?? fetch;
+  const baseURL = (options.baseURL ?? 'https://openrouter.ai/api/v1').replace(/\/$/, '');
   return async (request: ProviderRequest) => {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(request.model)}:generateContent?key=${encodeURIComponent(options.apiKey)}`;
-    const res = await fetchFn(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: buildPrompt(request) }] }],
-        generationConfig: { temperature: 0.2, responseMimeType: 'application/json' },
-      }),
-    });
-    if (!res.ok) throw new ProviderHttpError(res.status, `Gemini HTTP ${res.status}`);
-    const json = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const text = json.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-    return parseJsonText(text);
+    const extra: Record<string, unknown> = {};
+    // Reasoning models share the output budget with visible text; the
+    // OpenRouter cookbook reserves max_tokens>=2000 and medium effort.
+    if (request.model.startsWith('meta/muse')) {
+      extra.reasoning = { effort: 'medium' };
+    }
+    return postChatCompletion(
+      `${baseURL}/chat/completions`,
+      options.apiKey,
+      buildChatBody(request, extra),
+      request.timeoutMs,
+      fetchFn,
+      'OpenRouter',
+      { 'X-Title': 'DotWay' },
+    );
   };
 }
 
@@ -64,28 +123,13 @@ export interface OpenAIClientOptions {
 
 export function createOpenAIClient(options: OpenAIClientOptions): ProviderClient {
   const fetchFn = options.fetchFn ?? fetch;
-  return async (request: ProviderRequest) => {
-    const res = await fetchFn('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${options.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: request.model,
-        temperature: 0.2,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: 'Return only JSON matching the requested brief schema.' },
-          { role: 'user', content: buildPrompt(request) },
-        ],
-      }),
-    });
-    if (!res.ok) throw new ProviderHttpError(res.status, `OpenAI HTTP ${res.status}`);
-    const json = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const text = json.choices?.[0]?.message?.content ?? '';
-    return parseJsonText(text);
-  };
+  return async (request: ProviderRequest) =>
+    postChatCompletion(
+      'https://api.openai.com/v1/chat/completions',
+      options.apiKey,
+      buildChatBody(request),
+      request.timeoutMs,
+      fetchFn,
+      'OpenAI',
+    );
 }

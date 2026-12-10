@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fetchMacroSnapshot, type MacroSnapshot } from '../src/services/macroFeedService';
 import { generateMarketBrief, type ProviderClient } from '../src/services/briefService';
-import { createGeminiClient, createOpenAIClient } from '../src/services/aiClients';
+import { createOpenAIClient, createOpenRouterClient } from '../src/services/aiClients';
 
 const dryRun = process.argv.includes('--dry-run');
 const root = process.cwd();
@@ -59,8 +59,9 @@ async function main(): Promise<void> {
   });
 
   const clients: Partial<Record<string, ProviderClient>> = {};
-  if (process.env.PROVIDER_A_API_KEY) {
-    clients.providerA = createGeminiClient({ apiKey: process.env.PROVIDER_A_API_KEY });
+  const openRouterApiKey = process.env.OPENROUTER_API_KEY ?? process.env.PROVIDER_A_API_KEY;
+  if (openRouterApiKey) {
+    clients.providerA = createOpenRouterClient({ apiKey: openRouterApiKey });
   }
   if (process.env.PROVIDER_B_API_KEY) {
     clients.providerB = createOpenAIClient({ apiKey: process.env.PROVIDER_B_API_KEY });
