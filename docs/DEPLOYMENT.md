@@ -1,12 +1,18 @@
-# DotWay 배포 등록 체크리스트
+# DotWay 배포 현황 및 등록 체크리스트
 
-로컬/Mock 검증은 완료됐고, 아래는 **계정 소유자가 마지막에 등록해야 하는 항목**입니다.
-키는 GitHub Actions Secrets에만 넣고, 프론트 빌드 env(`PUBLIC_*` 등)에는 절대 주입하지 않습니다.
+> **2026-12-10 기준 적용 완료:** GitHub repo `qqeew1234/dotway` 생성·push,
+> Cloudflare Pages 프로젝트 `dotway` 생성, 커스텀 도메인 `dotway.yunyun.page` active,
+> DNS CNAME(Proxied) 등록, GitHub Actions 배포 1회 성공 확인.
+> `CLOUDFLARE_API_TOKEN`(토큰명 `dotway-github-actions`, Pages Read/Write 스코프)·
+> `CLOUDFLARE_ACCOUNT_ID` Secret 등록 완료.
+> **남은 항목은 아래 3개 키(FRED/Gemini/OpenAI)뿐**입니다. 키는 GitHub Actions
+> Secrets에만 넣고, 프론트 빌드 env(`PUBLIC_*` 등)에는 절대 주입하지 않습니다.
 
-## 1. GitHub 저장소
+## 1. GitHub 저장소 — ✅ 생성 완료 (qqeew1234/dotway, public, 기본 브랜치 main)
 
 ```bash
-gh repo create dotway --source=. --push   # 공개 여부는 취향대로 --public/--private 선택, 또는 웹에서 빈 repo 생성 후 remote 추가
+# 이미 완료됨. 재생성/이전 시에만 사용:
+gh repo create dotway --source=. --push
 ```
 
 - 기본 브랜치: `main` (워크플로가 `main` 기준)
@@ -15,31 +21,38 @@ gh repo create dotway --source=. --push   # 공개 여부는 취향대로 --publ
 
 ## 2. GitHub Actions Secrets (Settings → Secrets and variables → Actions)
 
-| Secret | 발급처 | 용도 / 권한 |
+| Secret | 상태 | 발급처 / 용도 |
 |---|---|---|
-| `CLOUDFLARE_API_TOKEN` | Cloudflare 대시보드 → My Profile → API Tokens | Pages 배포(`Pages: Edit`, Account 리소스). KV 미러까지 쓰려면 해당 Namespace에 대한 `Workers KV Storage: Edit` 추가 |
-| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 대시보드 우측 계정 정보 | Pages 프로젝트가 속한 계정 ID |
-| `FRED_API_KEY` | https://fred.stlouisfed.org/docs/api/fred/ (무료 키 신청) | FRED 금리·지수 수집. 없으면 `fallback_cached` 스냅샷으로 동작 |
-| `PROVIDER_A_API_KEY` | Google AI Studio (Gemini) | 1차 AI 제공자. 없으면 해당 제공자 스킵 |
-| `PROVIDER_B_API_KEY` | OpenAI 플랫폼 | 2차 AI 제공자. 없으면 해당 제공자 스킵 |
+| `CLOUDFLARE_API_TOKEN` | ✅ 등록 완료 (토큰 `dotway-github-actions`, Pages Read/Write) | Actions 배포 전용. 회전 시 Cloudflare에서 토큰 재발급 후 `gh secret set CLOUDFLARE_API_TOKEN` |
+| `CLOUDFLARE_ACCOUNT_ID` | ✅ 등록 완료 | Pages 프로젝트 계정 ID |
+| `FRED_API_KEY` | ⏳ 등록 필요 | https://fred.stlouisfed.org/docs/api/fred/ (무료). 없으면 `fallback_cached`로 동작 |
+| `PROVIDER_A_API_KEY` | ⏳ 등록 필요 | Google AI Studio (Gemini). 없으면 해당 폴백 단계 스킵 |
+| `PROVIDER_B_API_KEY` | ⏳ 등록 필요 | OpenAI 플랫폼. 없으면 해당 폴백 단계 스킵 |
+
+남은 3개 등록 명령 (값은 본인 키로 교체):
+
+```bash
+gh secret set FRED_API_KEY        --repo qqeew1234/dotway
+gh secret set PROVIDER_A_API_KEY  --repo qqeew1234/dotway
+gh secret set PROVIDER_B_API_KEY  --repo qqeew1234/dotway
+```
 
 - (선택) Repository variable `CF_KV_NAMESPACE_ID`: KV 미러를 켤 때만 설정.
   KV는 정적 빌드의 원본이 아니라 미러이며, 없어도 사이트는 JSON 스냅샷으로 정상 동작합니다.
 
-## 3. Cloudflare Pages + 도메인
+## 3. Cloudflare Pages + 도메인 — ✅ 적용 완료
 
-1. Pages 프로젝트 생성: 이름 `dotway` (기본 주소 `dotway.pages.dev`)
-   - 이 프로젝트가 없어도 `deploy.yml`의 wrangler 명령이 실패하므로 먼저 만듭니다.
-2. Custom Domains → `dotway.yunyun.page` 등록
-   - Pages 커스텀 도메인 연결 시 DNS 레코드가 자동 생성됩니다. 수동 CNAME(`dotway → dotway.pages.dev`, Proxied)을 별도 만들면 중복 충돌이 생길 수 있으니, 자동 생성된 레코드만 남깁니다.
-3. Zone `yunyun.page` SSL/TLS → `Full (Strict)`, Always Use HTTPS on.
+1. ✅ Pages 프로젝트 `dotway` (`dotway.pages.dev`) 생성
+2. ✅ Custom Domain `dotway.yunyun.page` active (검증·인증서 발급 완료)
+   - API로 도메인을 붙이면 DNS가 자동 생성되지 않아, CNAME `dotway.yunyun.page → dotway.pages.dev` (Proxied)를 수동 등록해 활성화했습니다.
+3. ✅ Zone `yunyun.page` SSL/TLS: `Full (Strict)`로 변경 완료
 
 ## 4. 첫 실행 확인 순서
 
-1. Secrets 등록 후 GitHub에서 `Deploy DotWay to Cloudflare Pages` → **Run workflow** 수동 실행
-2. https://dotway.yunyun.page 접속: 영어 홈 타이틀/판정/매수표가 JS 없이도 보이는지 확인
-3. `/ko/` 접속: `lang="ko"`, hreflang 3종, 한국어 FAQ 확인
-4. Actions `Sync macro data & AI brief (6h)` → **Run workflow**
+1. ✅ `Deploy DotWay to Cloudflare Pages` 수동 실행 성공 확인 (2026-12-10)
+2. ✅ https://dotway.yunyun.page 접속 확인 (영어 홈·판정·매수표 SSR 렌더링)
+3. ✅ `/ko/` 접속 확인 (`lang="ko"`, hreflang, 한국어 FAQ)
+4. Actions `Sync macro data & AI brief (6h)` → **Run workflow** (키 등록 후 `live`/`providerA:primary` 태그 확인)
    - 키가 있으면 FRED `live` + AI 모델 태그(`providerA:primary` 등)가 스냅샷/브리프에 기록됨
    - 키가 없어도 `fallback_cached` + `rule_fallback`으로 커밋되고 재배포까지 진행됨
 5. 이후 6시간 크론(`0 */6 * * *`)이 자동 커밋 + 같은 워크플로 내 재배포를 수행
