@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fetchMacroSnapshot, type MacroSnapshot } from '../src/services/macroFeedService';
 import { generateMarketBrief, type ProviderClient } from '../src/services/briefService';
-import { createOpenAIClient, createOpenRouterClient } from '../src/services/aiClients';
+import { createOpenAIClient, createOpenRouterClient, resolveOpenRouterApiKey } from '../src/services/aiClients';
 
 const dryRun = process.argv.includes('--dry-run');
 const root = process.cwd();
@@ -59,7 +59,7 @@ async function main(): Promise<void> {
   });
 
   const clients: Partial<Record<string, ProviderClient>> = {};
-  const openRouterApiKey = process.env.OPENROUTER_API_KEY ?? process.env.PROVIDER_A_API_KEY;
+  const openRouterApiKey = resolveOpenRouterApiKey(process.env);
   if (openRouterApiKey) {
     clients.providerA = createOpenRouterClient({ apiKey: openRouterApiKey });
   }
@@ -67,10 +67,18 @@ async function main(): Promise<void> {
     clients.providerB = createOpenAIClient({ apiKey: process.env.PROVIDER_B_API_KEY });
   }
 
+  console.log(
+    `[sync] provider clients: providerA(OpenRouter)=${clients.providerA ? 'configured' : 'missing'} providerB(OpenAI)=${clients.providerB ? 'configured' : 'missing'}`,
+  );
+
   const brief = await generateMarketBrief({
     snapshot,
     clients,
     fallbackTemplates: { en: en.briefFallback, ko: ko.briefFallback },
+    onStepError: (error) => {
+      const status = error.status != null ? `HTTP ${error.status}` : error.message;
+      console.log(`[sync] provider step failed: ${error.provider}/${error.model} (${status})`);
+    },
   });
 
   console.log(`[sync] macro sourceStatus=${snapshot.sourceStatus} asOf=${snapshot.asOfDate}`);

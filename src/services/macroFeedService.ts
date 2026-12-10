@@ -45,8 +45,35 @@ export function parseFirstValidObservation(observations: FredObservation[]): num
   return null;
 }
 
+export type DotPlotYear = 2026 | 2027 | 2028 | 2029;
+
+export type SnapshotValues = Partial<Record<FredSeriesKey, number | null>> & {
+  dotPlotByYear?: Partial<Record<DotPlotYear, number>>;
+};
+
+/**
+ * FEDTARMD is the annual SEP median path: one observation per projection
+ * year (observation_date = "2027-01-01" etc.). With sort_order=desc the
+ * first row is the LAST projection year (2029), so values must be mapped
+ * by year — never take the first valid observation as a single year.
+ */
+export function parseDotPlotByYear(observations: FredObservation[]): Partial<Record<DotPlotYear, number>> {
+  const out: Partial<Record<DotPlotYear, number>> = {};
+  for (const obs of observations) {
+    if (!obs.date) continue;
+    const year = Number(obs.date.slice(0, 4));
+    if (year !== 2026 && year !== 2027 && year !== 2028 && year !== 2029) continue;
+    if (obs.value === undefined || obs.value === null) continue;
+    const raw = String(obs.value).trim();
+    if (raw === '.') continue;
+    const num = Number(raw);
+    if (Number.isFinite(num) && num > 0 && num <= 12) out[year as DotPlotYear] = num;
+  }
+  return out;
+}
+
 export function buildSnapshotFromValues(
-  values: Partial<Record<FredSeriesKey, number | null>>,
+  values: SnapshotValues,
   fallback: MacroSnapshot,
   asOfDate: string,
 ): MacroSnapshot {
@@ -68,8 +95,12 @@ export function buildSnapshotFromValues(
   if (!hasFedFunds) return next;
 
   next.fedFunds = { lower: lower as number, upper: upper as number, mid: ((upper as number) + (lower as number)) / 2 };
-  if (values.dotMedian != null && values.dotMedian > 0 && values.dotMedian <= 12) {
-    next.dotPlot.y2027 = values.dotMedian;
+  if (values.dotPlotByYear) {
+    const byYear = values.dotPlotByYear;
+    if (byYear[2026] != null) next.dotPlot.y2026 = byYear[2026] as number;
+    if (byYear[2027] != null) next.dotPlot.y2027 = byYear[2027] as number;
+    if (byYear[2028] != null) next.dotPlot.y2028 = byYear[2028] as number;
+    if (byYear[2029] != null) next.dotPlot.y2029 = byYear[2029] as number;
   }
   if (values.treasury2Y != null) next.treasuryYields.y2 = values.treasury2Y;
   if (values.treasury10Y != null) next.treasuryYields.y10 = values.treasury10Y;
@@ -98,22 +129,32 @@ function fredUrl(seriesId: string, apiKey: string): string {
   return `https://api.stlouisfed.org/fred/series/observations?${params.toString()}`;
 }
 
-async function fetchSeriesValue(
+async function fetchSeriesObservations(
   seriesId: string,
   apiKey: string,
   fetchFn: typeof fetch,
   timeoutMs: number,
-): Promise<number | null> {
+): Promise<FredObservation[]> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetchFn(fredUrl(seriesId, apiKey), { signal: controller.signal });
     if (!res.ok) throw new Error(`FRED ${seriesId} HTTP ${res.status}`);
     const json = (await res.json()) as { observations?: FredObservation[] };
-    return parseFirstValidObservation(json.observations ?? []);
+    return json.observations ?? [];
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function fetchSeriesValue(
+  seriesId: string,
+  apiKey: string,
+  fetchFn: typeof fetch,
+  timeoutMs: number,
+): Promise<number | null> {
+  const observations = await fetchSeriesObservations(seriesId, apiKey, fetchFn, timeoutMs);
+  return parseFirstValidObservation(observations);
 }
 
 export async function fetchMacroSnapshot(options: FetchMacroOptions): Promise<MacroSnapshot> {
@@ -126,18 +167,21 @@ export async function fetchMacroSnapshot(options: FetchMacroOptions): Promise<Ma
   const entries = Object.entries(FRED_SERIES) as Array<[FredSeriesKey, string]>;
 
   try {
-    const pairs = await Promise.all(
+    const values: SnapshotValues = {};
+    await Promise.all(
       entries.map(async ([key, seriesId]) => {
         try {
-          const value = await fetchSeriesValue(seriesId, apiKey, fetchFn, timeoutMs);
-          return [key, value] as const;
+          if (key === 'dotMedian') {
+            const observations = await fetchSeriesObservations(seriesId, apiKey, fetchFn, timeoutMs);
+            values.dotPlotByYear = parseDotPlotByYear(observations);
+          } else {
+            values[key] = await fetchSeriesValue(seriesId, apiKey, fetchFn, timeoutMs);
+          }
         } catch {
-          return [key, null] as const;
+          if (key !== 'dotMedian') values[key] = null;
         }
       }),
     );
-    const values: Partial<Record<FredSeriesKey, number | null>> = {};
-    for (const [key, value] of pairs) values[key] = value;
     return buildSnapshotFromValues(values, fallback, asOfDate);
   } catch {
     return { ...fallback, sourceStatus: 'fallback_cached' };

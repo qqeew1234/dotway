@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createOpenAIClient, createOpenRouterClient, ProviderHttpError } from '../src/services/aiClients';
+import {
+  createOpenAIClient,
+  createOpenRouterClient,
+  ProviderHttpError,
+  resolveOpenRouterApiKey,
+} from '../src/services/aiClients';
 import type { MacroSnapshot } from '../src/services/macroFeedService';
 
 const snapshot: MacroSnapshot = {
@@ -16,6 +21,19 @@ const valid = {
   en: { headline: 'H', marketMove: 'M', verdictImpact: 'V', watchToday: 'W' },
   ko: { headline: '제목', marketMove: '움직임', verdictImpact: '판정', watchToday: '주목' },
 };
+
+describe('resolveOpenRouterApiKey env alias (GitHub Actions empty-string regression)', () => {
+  it('empty OPENROUTER_API_KEY falls through to PROVIDER_A_API_KEY', () => {
+    expect(resolveOpenRouterApiKey({ OPENROUTER_API_KEY: '', PROVIDER_A_API_KEY: 'real-a-key' })).toBe('real-a-key');
+  });
+  it('OPENROUTER_API_KEY wins when both are set', () => {
+    expect(resolveOpenRouterApiKey({ OPENROUTER_API_KEY: 'or-key', PROVIDER_A_API_KEY: 'a-key' })).toBe('or-key');
+  });
+  it('returns undefined when neither is configured', () => {
+    expect(resolveOpenRouterApiKey({})).toBeUndefined();
+    expect(resolveOpenRouterApiKey({ OPENROUTER_API_KEY: '', PROVIDER_A_API_KEY: '' })).toBeUndefined();
+  });
+});
 
 describe('provider clients with mocked fetch (TC-11 transport)', () => {
   it('OpenRouter client posts to /api/v1/chat/completions with reasoning budget for muse models', async () => {

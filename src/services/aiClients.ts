@@ -10,6 +10,17 @@ export class ProviderHttpError extends Error {
   }
 }
 
+/**
+ * Resolve the OpenRouter key from env. GitHub Actions injects unset
+ * secrets as empty strings, so `??` is not enough — empty string must
+ * fall through to the PROVIDER_A_API_KEY alias.
+ */
+export function resolveOpenRouterApiKey(
+  env: Record<string, string | undefined>,
+): string | undefined {
+  return env.OPENROUTER_API_KEY || env.PROVIDER_A_API_KEY || undefined;
+}
+
 function buildPrompt(request: ProviderRequest): string {
   return [
     'You are a financial market brief writer for DotWay.',

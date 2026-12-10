@@ -44,12 +44,20 @@ export interface BriefFallbackTemplates {
   ko: BriefCopy;
 }
 
+export interface ProviderStepError {
+  provider: string;
+  model: string;
+  status: number | null;
+  message: string;
+}
+
 export interface GenerateBriefOptions {
   snapshot: MacroSnapshot;
   clients: Partial<Record<string, ProviderClient>>;
   fallbackTemplates: BriefFallbackTemplates;
   chain?: typeof AI_FALLBACK_CHAIN;
   now?: Date;
+  onStepError?: (error: ProviderStepError) => void;
 }
 
 function fillTemplate(template: string, snapshot: MacroSnapshot): string {
@@ -174,6 +182,12 @@ export async function generateMarketBrief(options: GenerateBriefOptions): Promis
     } catch (err) {
       const status = errorStatus(err);
       if (status === 401 || status === 403) authFailedProviders.add(step.provider);
+      options.onStepError?.({
+        provider: step.provider,
+        model: step.model,
+        status,
+        message: err instanceof Error ? err.message : String(err),
+      });
       continue;
     }
   }

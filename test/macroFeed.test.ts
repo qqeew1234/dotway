@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildSnapshotFromValues,
   fetchMacroSnapshot,
+  parseDotPlotByYear,
   parseFirstValidObservation,
   type MacroSnapshot,
 } from '../src/services/macroFeedService';
@@ -48,6 +49,21 @@ describe('TC-10 FRED parser skips holiday "." values', () => {
     };
     const fetchFn = (async (url: string) => {
       const id = new URL(url).searchParams.get('series_id') ?? '';
+      if (id === 'FEDTARMD') {
+        // Real FRED shape: annual rows, desc order (2029 first).
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            observations: [
+              { date: '2029-01-01', value: '3.6' },
+              { date: '2028-01-01', value: '4.1' },
+              { date: '2027-01-01', value: '4.625' },
+              { date: '2026-01-01', value: '4.125' },
+            ],
+          }),
+        };
+      }
       return {
         ok: true,
         status: 200,
@@ -59,6 +75,21 @@ describe('TC-10 FRED parser skips holiday "." values', () => {
     expect(snap.fedFunds).toEqual({ lower: 4.0, upper: 4.25, mid: 4.125 });
     expect(snap.treasuryYields.y10).toBe(4.92);
     expect(snap.marketIndices.sp500).toBe(6900.5);
+    // Regression: desc-first row (2029=3.6) must not overwrite y2027.
+    expect(snap.dotPlot.y2027).toBe(4.625);
+    expect(snap.dotPlot.y2028).toBe(4.1);
+    expect(snap.dotPlot.y2029).toBe(3.6);
+    expect(snap.dotPlot.y2026).toBe(4.125);
+  });
+
+  it('parseDotPlotByYear maps by projection year regardless of row order', () => {
+    const parsed = parseDotPlotByYear([
+      { date: '2029-01-01', value: '3.6' },
+      { date: '2028-01-01', value: '.' },
+      { date: '2027-01-01', value: '4.6' },
+      { date: '2025-01-01', value: '9.9' },
+    ]);
+    expect(parsed).toEqual({ 2029: 3.6, 2027: 4.6 });
   });
 
   it('buildSnapshotFromValues without both bounds stays cached', () => {
