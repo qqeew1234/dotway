@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 export interface MacroSnapshot {
   asOfDate: string;
   fedFunds: { lower: number; upper: number; mid: number };
@@ -14,6 +16,77 @@ export interface MacroSnapshot {
     gdp2027: number;
   };
   sourceStatus: 'live' | 'fallback_cached';
+}
+
+const dotPlotSchema = z.object({
+  y2026: z.number().finite().min(0).max(15),
+  y2027: z.number().finite().min(0).max(15),
+  y2028: z.number().finite().min(0).max(15),
+  y2029: z.number().finite().min(0).max(15),
+  longerRun: z.number().finite().min(0).max(15),
+});
+
+/**
+ * Runtime gate for committed snapshots. The sync script parses fetched data
+ * through this schema before writing latest.json, so a malformed FRED payload
+ * fails loudly instead of being committed and shipped in SSR HTML.
+ */
+export const macroSnapshotSchema = z.object({
+  asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'asOfDate must be YYYY-MM-DD'),
+  fedFunds: z
+    .object({
+      lower: z.number().finite().min(0).max(20),
+      upper: z.number().finite().min(0).max(20),
+      mid: z.number().finite().min(0).max(20),
+    })
+    .refine((v) => v.lower <= v.upper, 'fedFunds.lower must be <= upper')
+    .refine((v) => v.mid >= v.lower - 1e-9 && v.mid <= v.upper + 1e-9, 'fedFunds.mid must be within [lower, upper]'),
+  dotPlot: dotPlotSchema,
+  previousDotPlot: dotPlotSchema.optional(),
+  treasuryYields: z.object({
+    y2: z.number().finite().min(0).max(20),
+    y10: z.number().finite().min(0).max(20),
+    y20: z.number().finite().min(0).max(20),
+  }),
+  marketIndices: z.object({
+    sp500: z.number().finite().positive().max(50000),
+    vix: z.number().finite().min(0).max(200),
+  }),
+  macro: z.object({
+    pce2026: z.number().finite().min(-20).max(30),
+    corePce2026: z.number().finite().min(-20).max(30),
+    pce2027: z.number().finite().min(-20).max(30),
+    corePce2027: z.number().finite().min(-20).max(30),
+    gdp2026: z.number().finite().min(-20).max(30),
+    gdp2027: z.number().finite().min(-20).max(30),
+  }),
+  sourceStatus: z.enum(['live', 'fallback_cached']),
+});
+
+export function parseMacroSnapshot(value: unknown): MacroSnapshot {
+  return macroSnapshotSchema.parse(value) as MacroSnapshot;
+}
+
+/** Full-content equality for idempotent sync writes (every field counts). */
+export function snapshotsContentEqual(a: MacroSnapshot, b: MacroSnapshot): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * Keep previousDotPlot meaningful: when the dot path moves, the previously
+ * committed path becomes the "previous" series shown in the chart. Without
+ * rotation it would stay frozen at whatever the seed snapshot contained.
+ */
+export function rotatePreviousDotPlot(next: MacroSnapshot, fallback: MacroSnapshot): MacroSnapshot {
+  const moved = JSON.stringify(next.dotPlot) !== JSON.stringify(fallback.dotPlot);
+  return {
+    ...next,
+    previousDotPlot: moved ? { ...fallback.dotPlot } : (fallback.previousDotPlot ?? { ...fallback.dotPlot }),
+  };
+}
+
+function finiteInRange(value: number | null | undefined, min: number, max: number): value is number {
+  return value != null && Number.isFinite(value) && value >= min && value <= max;
 }
 
 export const FRED_SERIES = {
@@ -81,9 +154,11 @@ export function buildSnapshotFromValues(
   const lower = values.fedFundsLower;
   const hasFedFunds = upper != null && lower != null && Number.isFinite(upper) && Number.isFinite(lower);
 
+  // Freshness honesty: cached data must keep the date it was actually fetched,
+  // otherwise the header chip claims staleness-cached numbers are today's.
   const next: MacroSnapshot = {
     ...fallback,
-    asOfDate,
+    asOfDate: hasFedFunds ? asOfDate : fallback.asOfDate,
     fedFunds: fallback.fedFunds,
     dotPlot: { ...fallback.dotPlot },
     treasuryYields: { ...fallback.treasuryYields },
@@ -97,16 +172,16 @@ export function buildSnapshotFromValues(
   next.fedFunds = { lower: lower as number, upper: upper as number, mid: ((upper as number) + (lower as number)) / 2 };
   if (values.dotPlotByYear) {
     const byYear = values.dotPlotByYear;
-    if (byYear[2026] != null) next.dotPlot.y2026 = byYear[2026] as number;
-    if (byYear[2027] != null) next.dotPlot.y2027 = byYear[2027] as number;
-    if (byYear[2028] != null) next.dotPlot.y2028 = byYear[2028] as number;
-    if (byYear[2029] != null) next.dotPlot.y2029 = byYear[2029] as number;
+    if (finiteInRange(byYear[2026], 0, 15)) next.dotPlot.y2026 = byYear[2026] as number;
+    if (finiteInRange(byYear[2027], 0, 15)) next.dotPlot.y2027 = byYear[2027] as number;
+    if (finiteInRange(byYear[2028], 0, 15)) next.dotPlot.y2028 = byYear[2028] as number;
+    if (finiteInRange(byYear[2029], 0, 15)) next.dotPlot.y2029 = byYear[2029] as number;
   }
-  if (values.treasury2Y != null) next.treasuryYields.y2 = values.treasury2Y;
-  if (values.treasury10Y != null) next.treasuryYields.y10 = values.treasury10Y;
-  if (values.treasury20Y != null) next.treasuryYields.y20 = values.treasury20Y;
-  if (values.sp500 != null) next.marketIndices.sp500 = values.sp500;
-  if (values.vix != null) next.marketIndices.vix = values.vix;
+  if (finiteInRange(values.treasury2Y, 0, 20)) next.treasuryYields.y2 = values.treasury2Y as number;
+  if (finiteInRange(values.treasury10Y, 0, 20)) next.treasuryYields.y10 = values.treasury10Y as number;
+  if (finiteInRange(values.treasury20Y, 0, 20)) next.treasuryYields.y20 = values.treasury20Y as number;
+  if (finiteInRange(values.sp500, 0, 50000)) next.marketIndices.sp500 = values.sp500 as number;
+  if (finiteInRange(values.vix, 0, 200)) next.marketIndices.vix = values.vix as number;
   return next;
 }
 

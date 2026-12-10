@@ -35,6 +35,8 @@ jobs:
         run: npm run test
       - name: Build
         run: npm run build
+      - name: Dist SSR assertions (blocks deploy on broken output)
+        run: npm run check:dist
       - name: Preflight Cloudflare secrets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

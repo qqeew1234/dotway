@@ -50,11 +50,11 @@ export function AllocationTable({ dict, rows, budget, presets, onBudgetChange }:
         <table className="alloc">
           <thead>
             <tr>
-              <th>{dict.allocation.colCategory}</th>
-              <th>{dict.allocation.colTickers}</th>
-              <th>{dict.allocation.colWeight}</th>
-              <th>{dict.allocation.colAmount}</th>
-              <th>{dict.allocation.colVs6040}</th>
+              <th scope="col">{dict.allocation.colCategory}</th>
+              <th scope="col">{dict.allocation.colTickers}</th>
+              <th scope="col">{dict.allocation.colWeight}</th>
+              <th scope="col">{dict.allocation.colAmount}</th>
+              <th scope="col">{dict.allocation.colVs6040}</th>
             </tr>
           </thead>
           <tbody>

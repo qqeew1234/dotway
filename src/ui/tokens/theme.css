@@ -1,6 +1,6 @@
 :root {
   --bg: #F8FAFC; --card: #FFFFFF; --border: #E2E8F0; --text: #0F172A; --muted: #475569;
-  --gain: #059669; --loss: #E11D48; --warn: #D97706; --brand: #2563EB;
+  --gain: #047857; --loss: #E11D48; --warn: #92400E; --brand: #2563EB;
   --radius: 14px; --shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
   color-scheme: light;
 }
@@ -13,6 +13,7 @@ body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter,
 html[lang="ko"] body { font-family: "Pretendard", Inter, -apple-system, "Segoe UI", sans-serif; }
 .num, td, .stat-value, input, select { font-variant-numeric: tabular-nums; }
 a { color: var(--brand); }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .dw-wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px 96px; }
 .dw-header { position: sticky; top: 0; z-index: 30; height: 64px; display: flex; align-items: center; gap: 12px; background: var(--card); border-bottom: 1px solid var(--border); padding: 0 16px; }
 .dw-header .spacer { flex: 1; }
@@ -79,6 +80,7 @@ details.faq p { color: var(--muted); line-height: 1.65; }
 .dock-panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-top: 10px; box-shadow: var(--shadow); }
 .mobile-dock-pill { display: none; }
 @media (max-width: 640px) {
+  .summary-bar div { font-size: 10px; }
   .dw-header { height: 52px; }
   .dw-header .hide-mobile { display: none; }
   .macro-strip { grid-template-columns: repeat(2, 1fr); }

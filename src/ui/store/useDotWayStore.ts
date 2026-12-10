@@ -1,4 +1,3 @@
-import { useReducer } from 'react';
 import { syncBondSlidersForState } from '../../services/bondDecisionService';
 import {
   STATE_DEFAULTS,
@@ -14,14 +13,18 @@ export interface AppState extends ScenarioState {
   locale: Locale;
   theme: 'light' | 'dark';
   dockExpanded: boolean;
+  /** Live snapshot fedFunds.mid captured at app mount (single baseline source). */
+  currentFedMid: number;
 }
 
 export function createInitialState(
   locale: Locale,
+  currentFedMid: number,
   overrides: Partial<ScenarioState> = {},
 ): AppState {
   return {
     locale,
+    currentFedMid,
     theme: 'light',
     dockExpanded: false,
     rateMode: STATE_DEFAULTS.rateMode,
@@ -61,7 +64,7 @@ function withSyncedBondSliders(
   if (merged.bondSliderManual) return merged;
   const r2027 = merged.rateMode === 'dotplot' ? STATE_DEFAULTS.custom2027 : merged.custom2027;
   const r2028 = merged.rateMode === 'dotplot' ? STATE_DEFAULTS.custom2028 : merged.custom2028;
-  return { ...merged, ...syncBondSlidersForState(merged.rateMode, r2027, r2028) };
+  return { ...merged, ...syncBondSlidersForState(merged.rateMode, r2027, r2028, merged.currentFedMid) };
 }
 
 export function transitionState(state: AppState, action: StoreAction): AppState {
@@ -113,7 +116,3 @@ export function transitionState(state: AppState, action: StoreAction): AppState 
   }
 }
 
-export function useDotWayStore(initial: AppState) {
-  const [state, dispatch] = useReducer(transitionState, initial);
-  return { state, dispatch };
-}

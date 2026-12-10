@@ -95,6 +95,7 @@ export function FloatingRateDock(props: Props) {
       <button
         type="button"
         className={state.rateMode === 'dotplot' ? 'active' : undefined}
+        aria-pressed={state.rateMode === 'dotplot'}
         onClick={() => props.onSetMode('dotplot')}
       >
         {dict.dock.dotPlot}
@@ -102,6 +103,7 @@ export function FloatingRateDock(props: Props) {
       <button
         type="button"
         className={state.rateMode === 'custom' ? 'active' : undefined}
+        aria-pressed={state.rateMode === 'custom'}
         onClick={() => props.onSetMode('custom')}
       >
         {dict.dock.customSliders}
@@ -132,10 +134,18 @@ export function FloatingRateDock(props: Props) {
       {state.dockExpanded ? (
         <>
           <div className="bottom-sheet-backdrop" onClick={props.onToggleDock} />
-          <div className="dock-panel bottom-sheet" role="dialog" aria-modal="true">
+          <div
+            className="dock-panel bottom-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label={dict.dock.customSliders}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') props.onToggleDock();
+            }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <strong>{dict.dock.customSliders}</strong>
-              <button type="button" className="btn" onClick={props.onToggleDock}>{dict.dock.close}</button>
+              <button type="button" className="btn" autoFocus onClick={props.onToggleDock}>{dict.dock.close}</button>
             </div>
             <SliderRows {...props} />
           </div>

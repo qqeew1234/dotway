@@ -34,9 +34,10 @@ export function DotWayApp(props: DotWayAppProps) {
     () =>
       createInitialState(
         props.locale,
+        props.snapshot.fedFunds.mid,
         props.initialBond ? { selectedBond: props.initialBond } : {},
       ),
-    [props.locale, props.initialBond],
+    [props.locale, props.initialBond, props.snapshot.fedFunds.mid],
   );
   const [state, setState] = useState<AppState>(initial);
   const dispatch = (action: Parameters<typeof transitionState>[1]) =>
@@ -74,8 +75,8 @@ export function DotWayApp(props: DotWayAppProps) {
 
   const eff = effectiveRates(state, { y2027: props.snapshot.dotPlot.y2027, y2028: props.snapshot.dotPlot.y2028 });
   const allocationVM = useMemo(
-    () => buildAllocationViewModel(eff.r2027, eff.r2028, state.investBudgetUsd),
-    [eff.r2027, eff.r2028, state.investBudgetUsd],
+    () => buildAllocationViewModel(eff.r2027, eff.r2028, state.investBudgetUsd, props.snapshot.fedFunds.mid),
+    [eff.r2027, eff.r2028, state.investBudgetUsd, props.snapshot.fedFunds.mid],
   );
   const bondVM = useMemo(
     () =>
@@ -88,8 +89,9 @@ export function DotWayApp(props: DotWayAppProps) {
         bondShockBp: state.bondShockBp,
         r2027: eff.r2027,
         r2028: eff.r2028,
+        currentFedMid: props.snapshot.fedFunds.mid,
       }),
-    [state.selectedBond, state.switchDest, state.currentLossPct, state.customSellPct, state.bondYieldDelta2YBp, state.bondShockBp, eff.r2027, eff.r2028],
+    [state.selectedBond, state.switchDest, state.currentLossPct, state.customSellPct, state.bondYieldDelta2YBp, state.bondShockBp, eff.r2027, eff.r2028, props.snapshot.fedFunds.mid],
   );
 
   const [prevWeights, setPrevWeights] = useState(allocationVM.weights);
@@ -136,28 +138,33 @@ export function DotWayApp(props: DotWayAppProps) {
       ? t(props.locale, dict.dock.summaryCustom, { r27: eff.r2027.toFixed(3), r28: eff.r2028.toFixed(3) })
       : `${dict.dock.summaryOfficial} · 2027 ${formatPct(props.snapshot.dotPlot.y2027, 3)} · 2028 ${formatPct(props.snapshot.dotPlot.y2028, 3)}`;
 
-  const previousDot = props.snapshot.previousDotPlot ?? props.snapshot.dotPlot;
-  const dotChart = {
-    labels: ['2026', '2027', '2028', '2029', dict.charts.longerRun],
-    dec: [
-      props.snapshot.dotPlot.y2026,
-      props.snapshot.dotPlot.y2027,
-      props.snapshot.dotPlot.y2028,
-      props.snapshot.dotPlot.y2029,
-      props.snapshot.dotPlot.longerRun,
-    ],
-    sep: [previousDot.y2026, previousDot.y2027, previousDot.y2028, previousDot.y2029, previousDot.longerRun],
-    custom:
-      state.rateMode === 'custom'
-        ? [props.snapshot.fedFunds.mid, eff.r2027, eff.r2028, props.snapshot.dotPlot.y2029, props.snapshot.dotPlot.longerRun]
-        : null,
-  };
+  const dotChart = useMemo(() => {
+    const previousDot = props.snapshot.previousDotPlot ?? props.snapshot.dotPlot;
+    return {
+      labels: ['2026', '2027', '2028', '2029', dict.charts.longerRun],
+      dec: [
+        props.snapshot.dotPlot.y2026,
+        props.snapshot.dotPlot.y2027,
+        props.snapshot.dotPlot.y2028,
+        props.snapshot.dotPlot.y2029,
+        props.snapshot.dotPlot.longerRun,
+      ],
+      sep: [previousDot.y2026, previousDot.y2027, previousDot.y2028, previousDot.y2029, previousDot.longerRun],
+      custom:
+        state.rateMode === 'custom'
+          ? [props.snapshot.fedFunds.mid, eff.r2027, eff.r2028, props.snapshot.dotPlot.y2029, props.snapshot.dotPlot.longerRun]
+          : null,
+    };
+  }, [dict, props.snapshot, state.rateMode, eff.r2027, eff.r2028]);
 
-  const compareChart = {
-    labels: allocationVM.compare.labels.map((key) => dict.allocation.categories[key].name),
-    dotway: allocationVM.compare.dotway,
-    traditional: allocationVM.compare.traditional,
-  };
+  const compareChart = useMemo(
+    () => ({
+      labels: allocationVM.compare.labels.map((key) => dict.allocation.categories[key].name),
+      dotway: allocationVM.compare.dotway,
+      traditional: allocationVM.compare.traditional,
+    }),
+    [allocationVM, dict],
+  );
 
   const briefCopy = props.brief.locales[props.locale];
   const briefMeta = `${t(props.locale, dict.brief.updatedAt, { time: props.brief.updatedAt })} · ${
@@ -168,8 +175,23 @@ export function DotWayApp(props: DotWayAppProps) {
     try {
       await navigator.clipboard.writeText(text);
       showToast(message);
+      return;
     } catch {
-      showToast(message);
+      // clipboard API unavailable (permissions/insecure context): legacy fallback.
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(area);
+      showToast(ok ? message : dict.nav.copyFailed);
+    } catch {
+      showToast(dict.nav.copyFailed);
     }
   };
 
@@ -185,12 +207,16 @@ export function DotWayApp(props: DotWayAppProps) {
       buyPlanHeading: t(props.locale, dict.export.buyPlan, { budget: formatUsd(state.investBudgetUsd, props.locale) }),
       bondPlanHeading: dict.export.bondPlan,
       scenarioLine: t(props.locale, dict.export.scenario, { r27: eff.r2027.toFixed(3), r28: eff.r2028.toFixed(3) }),
-      allocationRows: allocationRows.map((row) => ({ name: row.name, weightPct: row.weight, amountUsd: allocationVM.amounts[allocationVM.keys.find((k) => dict.allocation.categories[k].name === row.name) ?? 'shortCash'] })),
-      bondRows: bondRows.map((row) => ({
+      allocationRows: allocationRows.map((row, i) => ({
+        name: row.name,
+        weightPct: row.weight,
+        amountUsd: allocationVM.amounts[allocationVM.keys[i] ?? 'shortCash'],
+      })),
+      bondRows: bondRows.map((row, i) => ({
         label: row.label,
         sellPct: row.sellPct,
-        value2YUsd: bondVM.scenarios.find((s) => s.kind === row.kind)?.result.value2Y ?? 0,
-        netPct: bondVM.scenarios.find((s) => s.kind === row.kind)?.result.net2YPct ?? 0,
+        value2YUsd: bondVM.scenarios[i]?.result.value2Y ?? 0,
+        netPct: bondVM.scenarios[i]?.result.net2YPct ?? 0,
       })),
       formatUsd: (value) => formatUsd(value, props.locale),
     });

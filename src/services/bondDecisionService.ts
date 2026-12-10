@@ -35,6 +35,8 @@ export interface BondDecisionInput {
   bondShockBp: number;
   r2027: number;
   r2028: number;
+  /** Live snapshot fedFunds.mid (single source for the policy-rate baseline). */
+  currentFedMid: number;
   principal?: number;
 }
 
@@ -56,6 +58,7 @@ export function buildBondComparison(input: BondDecisionInput): BondComparisonVie
       bondShockBp: input.bondShockBp,
       r2027: input.r2027,
       r2028: input.r2028,
+      currentFedMid: input.currentFedMid,
     }),
   });
 
@@ -74,8 +77,9 @@ export function syncBondSlidersForState(
   rateMode: 'dotplot' | 'custom',
   r2027: number,
   r2028: number,
+  currentFedMid: number,
 ): { bondYieldDelta2YBp: number; bondShockBp: number } {
-  return syncBondSlidersFromTop({ rateMode, r2027, r2028 });
+  return syncBondSlidersFromTop({ rateMode, r2027, r2028, currentFedMid });
 }
 
 export { getRecommendedSellPct };

@@ -25,8 +25,13 @@ export function HeroVerdict({ dict, verdict, summary, macro, brief, briefMeta }:
   const badgeClass = verdict.tone === 'favorable' ? 'verdict-badge favorable' : 'verdict-badge caution';
   return (
     <section className="card" aria-label="Verdict">
-      <div className="ticker" onClick={() => setExpanded(!expanded)} role="button" tabIndex={0}
-        onKeyDown={(e) => { if (e.key === 'Enter') setExpanded(!expanded); }}>
+      <div className="ticker" onClick={() => setExpanded(!expanded)} role="button" tabIndex={0} aria-expanded={expanded}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setExpanded(!expanded);
+          }
+        }}>
         <span className="chip">{dict.hero.tickerLabel}</span>{' '}
         <strong>{brief.headline}</strong>{' '}
         <span className="neu">{expanded ? dict.hero.collapse : dict.hero.expand}</span>
@@ -46,7 +51,11 @@ export function HeroVerdict({ dict, verdict, summary, macro, brief, briefMeta }:
       <p style={{ color: 'var(--muted)', lineHeight: 1.6, margin: 0 }}>{verdict.body}</p>
       <p style={{ color: 'var(--muted)', lineHeight: 1.6 }}>{dict.hero.subtitle}</p>
 
-      <div className="summary-bar" aria-label="Summary bar">
+      <div
+        className="summary-bar"
+        role="img"
+        aria-label={`${dict.summary.cash} ${summary.cash}%, ${dict.summary.equities} ${summary.equities}%, ${dict.summary.hedgesBonds} ${summary.hedgesBonds}%`}
+      >
         <div className="seg-cash num" style={{ width: `${summary.cash}%` }}>{dict.summary.cash} {summary.cash}%</div>
         <div className="seg-eq num" style={{ width: `${summary.equities}%` }}>{dict.summary.equities} {summary.equities}%</div>
         <div className="seg-hedge num" style={{ width: `${summary.hedgesBonds}%` }}>{dict.summary.hedgesBonds} {summary.hedgesBonds}%</div>

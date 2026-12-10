@@ -1,4 +1,4 @@
-import { QUANT_PARAMS, CURRENT_FED_MID } from '../../config/quantParams';
+import { QUANT_PARAMS } from '../../config/quantParams';
 
 export interface AllocationWeights {
   shortCash: number;
@@ -24,17 +24,17 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-export function calcHikePressure(r2027: number, r2028: number): number {
+export function calcHikePressure(r2027: number, r2028: number, currentFedMid: number): number {
   const p = QUANT_PARAMS.allocation;
-  const diff27 = r2027 - CURRENT_FED_MID;
+  const diff27 = r2027 - currentFedMid;
   const diff28 = r2028 - r2027;
   return clamp(Math.round(p.basePressure + diff27 * p.diff27Weight + diff28 * p.diff28Weight), 0, 100);
 }
 
-export function calcAllocation(r2027: number, r2028: number): AllocationWeights {
+export function calcAllocation(r2027: number, r2028: number, currentFedMid: number): AllocationWeights {
   const p = QUANT_PARAMS.allocation;
-  const diff27 = r2027 - CURRENT_FED_MID;
-  const hikePressure = calcHikePressure(r2027, r2028);
+  const diff27 = r2027 - currentFedMid;
+  const hikePressure = calcHikePressure(r2027, r2028, currentFedMid);
 
   let longBonds = clamp(Math.round(p.longBondBase * (1 - hikePressure / p.longBondCutoff)), 0, p.longBondMax);
   if (diff27 <= -0.25) {

@@ -9,10 +9,10 @@ interface Props {
 export function LocaleSwitcher({ locale, currentPath }: Props) {
   return (
     <nav className="locale-switch" aria-label="Language">
-      <a href={getLocalizedPath(currentPath, 'en')} className={locale === 'en' ? 'active' : undefined} hrefLang="en">
+      <a href={getLocalizedPath(currentPath, 'en')} className={locale === 'en' ? 'active' : undefined} hrefLang="en" aria-current={locale === 'en' ? 'page' : undefined}>
         EN
       </a>
-      <a href={getLocalizedPath(currentPath, 'ko')} className={locale === 'ko' ? 'active' : undefined} hrefLang="ko">
+      <a href={getLocalizedPath(currentPath, 'ko')} className={locale === 'ko' ? 'active' : undefined} hrefLang="ko" aria-current={locale === 'ko' ? 'page' : undefined}>
         KO
       </a>
     </nav>

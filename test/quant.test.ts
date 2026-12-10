@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { calcAllocation } from '../src/core/quant/allocationFormulas';
 import { simulateSplit, getRecommendedSellPct, syncBondSlidersFromTop } from '../src/core/quant/splitSimulator';
+import latest from '../src/config/macroSnapshots/latest.json';
+
+// Single-source baseline: the committed live snapshot's fed funds midpoint.
+// When a sync moves fedFunds.mid, TC-01/TC-03 expectations must be recalibrated.
+const SNAPSHOT_MID = latest.fedFunds.mid;
 
 const base = {
   principal: 10000,
@@ -12,12 +17,13 @@ const base = {
   bondShockBp: 50,
   r2027: 4.625,
   r2028: 4.125,
+  currentFedMid: SNAPSHOT_MID,
 };
 
 describe('TC-01 default allocation matches official dot plot calibration', () => {
-  it('calcAllocation(4.625, 4.125) === [34,28,18,11,6,3]', () => {
-    const r = calcAllocation(4.625, 4.125);
-    expect([r.shortCash, r.valueEquity, r.inflationHedge, r.growthEquity, r.floatingBond, r.longBonds]).toEqual([34, 28, 18, 11, 6, 3]);
+  it('calcAllocation(4.625, 4.125, snapshotMid=3.875) === [38,27,22,7,6,0]', () => {
+    const r = calcAllocation(4.625, 4.125, SNAPSHOT_MID);
+    expect([r.shortCash, r.valueEquity, r.inflationHedge, r.growthEquity, r.floatingBond, r.longBonds]).toEqual([38, 27, 22, 7, 6, 0]);
   });
 });
 
@@ -27,7 +33,7 @@ describe('TC-02 full 783-combination grid sums to 100 with no negatives', () => 
     for (let a = 1.125; a <= 7.6251; a += 0.25) {
       for (let b = 0.625; b <= 7.6251; b += 0.25) {
         count++;
-        const r = calcAllocation(Number(a.toFixed(3)), Number(b.toFixed(3)));
+        const r = calcAllocation(Number(a.toFixed(3)), Number(b.toFixed(3)), SNAPSHOT_MID);
         const sum = r.shortCash + r.valueEquity + r.inflationHedge + r.growthEquity + r.floatingBond + r.longBonds;
         expect(sum).toBe(100);
         for (const v of Object.values(r)) {
@@ -42,7 +48,7 @@ describe('TC-02 full 783-combination grid sums to 100 with no negatives', () => 
 
 describe('TC-03 deep cut scenario restores bonds', () => {
   it('calcAllocation(1.125, 0.625) longBonds>=35 and shortCash<=15', () => {
-    const r = calcAllocation(1.125, 0.625);
+    const r = calcAllocation(1.125, 0.625, SNAPSHOT_MID);
     expect(r.longBonds).toBeGreaterThanOrEqual(35);
     expect(r.shortCash).toBeLessThanOrEqual(15);
   });
@@ -98,13 +104,13 @@ describe('recommended sell policy (spec 4.3)', () => {
 
 describe('bond slider sync (spec 4.4)', () => {
   it('dotplot mode resets to -35/+50', () => {
-    expect(syncBondSlidersFromTop({ rateMode: 'dotplot', r2027: 6, r2028: 6 })).toEqual({
+    expect(syncBondSlidersFromTop({ rateMode: 'dotplot', r2027: 6, r2028: 6, currentFedMid: SNAPSHOT_MID })).toEqual({
       bondYieldDelta2YBp: -35,
       bondShockBp: 50,
     });
   });
   it('custom mode derives and clamps values', () => {
-    const v = syncBondSlidersFromTop({ rateMode: 'custom', r2027: 4.625, r2028: 4.125 });
+    const v = syncBondSlidersFromTop({ rateMode: 'custom', r2027: 4.625, r2028: 4.125, currentFedMid: SNAPSHOT_MID });
     expect(v.bondShockBp).toBeGreaterThanOrEqual(25);
     expect(v.bondShockBp).toBeLessThanOrEqual(250);
     expect(v.bondYieldDelta2YBp).toBeGreaterThanOrEqual(-250);

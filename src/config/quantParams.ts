@@ -51,7 +51,9 @@ export const QUANT_PARAMS = {
 export type BondKey = keyof typeof QUANT_PARAMS.bonds;
 export type DestKey = 'stock' | 'sgov';
 
-export const CURRENT_FED_MID = 4.125;
+// No CURRENT_FED_MID constant: the live snapshot's fedFunds.mid is the single
+// source for the current policy-rate baseline and is threaded through the
+// quant functions as an explicit `currentFedMid` parameter.
 export const OFFICIAL_DOT_2027 = 4.625;
 export const OFFICIAL_DOT_2028 = 4.125;
 

@@ -41,6 +41,30 @@ describe('TC-12 GitHub Actions pipeline structure (mock/no-key validation)', () 
     expect(raw).toContain('secrets.PROVIDER_B_API_KEY');
   });
 
+  it('public/_headers ships CSP + hardened response headers and immutable asset caching', () => {
+    const raw = readFileSync('public/_headers', 'utf8');
+    expect(raw).toContain("Content-Security-Policy:");
+    expect(raw).toContain("default-src 'self'");
+    expect(raw).toContain("object-src 'none'");
+    expect(raw).toContain("frame-ancestors 'none'");
+    expect(raw).toContain('X-Content-Type-Options: nosniff');
+    expect(raw).toContain('Strict-Transport-Security:');
+    expect(raw).toContain('/_astro/*');
+    expect(raw).toContain('max-age=31536000, immutable');
+    // script/style need unsafe-inline for Astro's inline island loader + React style attrs;
+    // external origins must still be blocked.
+    expect(raw).not.toMatch(/script-src[^;]*https?:/);
+    expect(raw).not.toMatch(/default-src[^;]*\*/);
+  });
+
+  it('deploy and sync-redeploy workflows run check:dist before shipping dist', () => {
+    for (const path of ['.github/workflows/deploy.yml', '.github/workflows/sync-6h-data.yml']) {
+      const raw = readFileSync(path, 'utf8');
+      expect(raw).toContain('npm run check:dist');
+      expect(raw.indexOf('npm run check:dist')).toBeLessThan(raw.indexOf('--project-name=dotway'));
+    }
+  });
+
   it('no workflow exposes API keys as public env vars or hard-codes key material', () => {
     for (const path of ['.github/workflows/ci.yml', '.github/workflows/deploy.yml', '.github/workflows/sync-6h-data.yml']) {
       const raw = readFileSync(path, 'utf8');

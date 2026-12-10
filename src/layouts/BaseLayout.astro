@@ -10,23 +10,29 @@ interface Props {
   path: string;
   title?: string;
   description?: string;
+  /** Error/utility pages: emit robots noindex and skip structured data. */
+  noindex?: boolean;
 }
 
-const { locale, path } = Astro.props as Props;
+const { locale, path, noindex = false } = Astro.props as Props;
 const dict = locale === 'ko' ? ko : en;
 const canonical = new URL(path, SITE_URL).toString();
 const altEn = new URL(getLocalizedPath(path, 'en'), SITE_URL).toString();
 const altKo = new URL(getLocalizedPath(path, 'ko'), SITE_URL).toString();
-const title = dict.seo.title;
-const description = dict.seo.description;
+const pageTitle = Astro.props.title ?? dict.seo.title;
+const pageDescription = Astro.props.description ?? dict.seo.description;
+const ogTitle = Astro.props.title ?? dict.seo.ogTitle;
+const ogDescription = Astro.props.description ?? dict.seo.ogDescription;
 ---
 <!doctype html>
 <html lang={locale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
+    {noindex ? <meta name="robots" content="noindex, follow" /> : null}
+    <meta name="theme-color" content="#F8FAFC" />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" hreflang="en" href={altEn} />
     <link rel="alternate" hreflang="ko" href={altKo} />
@@ -36,13 +42,17 @@ const description = dict.seo.description;
     <meta property="og:locale" content={locale === 'ko' ? 'ko_KR' : 'en_US'} />
     <meta property="og:locale:alternate" content={locale === 'ko' ? 'en_US' : 'ko_KR'} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:title" content={dict.seo.ogTitle} />
-    <meta property="og:description" content={dict.seo.ogDescription} />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDescription} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <script type="application/ld+json" set:html={JSON.stringify(buildFaqJsonLd(locale, dict))} />
-    <script type="application/ld+json" set:html={JSON.stringify(buildWebAppJsonLd(locale, canonical))} />
+    {!noindex && <script type="application/ld+json" set:html={JSON.stringify(buildFaqJsonLd(locale, dict))} />}
+    {!noindex && <script type="application/ld+json" set:html={JSON.stringify(buildWebAppJsonLd(locale, canonical))} />}
   </head>
   <body>
     <slot />
+    <noscript><p class="footer-note">{dict.seo.noJs}</p></noscript>
   </body>
 </html>

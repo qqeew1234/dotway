@@ -1,4 +1,4 @@
-import { QUANT_PARAMS, CURRENT_FED_MID, type BondKey, type DestKey } from '../../config/quantParams';
+import { QUANT_PARAMS, type BondKey, type DestKey } from '../../config/quantParams';
 import { clamp } from './allocationFormulas';
 import {
   calcBondReturn2Y,
@@ -19,6 +19,8 @@ export interface SplitInput {
   bondShockBp: number;
   r2027: number;
   r2028: number;
+  /** Live snapshot fedFunds.mid — single source for the current policy-rate baseline. */
+  currentFedMid: number;
 }
 
 export interface SplitResult {
@@ -52,8 +54,8 @@ export function simulateSplit(input: SplitInput): SplitResult {
   let destReturn2Y: number;
   let destReturnShock: number;
   if (input.destKey === 'sgov') {
-    destReturn2Y = calcSgovReturns(input.r2027, input.r2028).return2Y;
-    destReturnShock = calcSgovShockReturn(input.r2027, input.bondShockBp);
+    destReturn2Y = calcSgovReturns(input.r2027, input.r2028, input.currentFedMid).return2Y;
+    destReturnShock = calcSgovShockReturn(input.r2027, input.bondShockBp, input.currentFedMid);
   } else {
     destReturn2Y = calcEquityReturns(input.r2027).return2Y;
     destReturnShock = calcEquityShockReturn(input.r2027);
@@ -106,6 +108,7 @@ export interface BondSliderSyncInput {
   rateMode: 'dotplot' | 'custom';
   r2027: number;
   r2028: number;
+  currentFedMid: number;
 }
 
 export interface BondSliderValues {
@@ -117,9 +120,9 @@ export function syncBondSlidersFromTop(input: BondSliderSyncInput): BondSliderVa
   if (input.rateMode === 'dotplot') {
     return { bondYieldDelta2YBp: -35, bondShockBp: 50 };
   }
-  const delta = clamp(roundTo25(((input.r2028 - CURRENT_FED_MID) * 0.45 - 0.35) * 100), -250, 250);
+  const delta = clamp(roundTo25(((input.r2028 - input.currentFedMid) * 0.45 - 0.35) * 100), -250, 250);
   const shock = clamp(
-    roundTo25(Math.max(0.5, (input.r2027 - CURRENT_FED_MID) * 0.6 + 0.2) * 100),
+    roundTo25(Math.max(0.5, (input.r2027 - input.currentFedMid) * 0.6 + 0.2) * 100),
     25,
     250,
   );

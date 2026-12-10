@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildAllocationViewModel } from '../src/services/allocationService';
+import { buildAllocationViewModel, largestRemainderAmounts } from '../src/services/allocationService';
 import { buildBondComparison } from '../src/services/bondDecisionService';
-import { parseScenario, serializeScenario, type ScenarioState } from '../src/services/urlStateService';
+import { clampScenarioNumber, parseScenario, serializeScenario, type ScenarioState } from '../src/services/urlStateService';
 import { buildCopyReport } from '../src/services/exportService';
+import latest from '../src/config/macroSnapshots/latest.json';
+
+// Single-source baseline from the committed live snapshot (see quant.test.ts).
+const SNAPSHOT_MID = latest.fedFunds.mid;
 
 const defaultState: ScenarioState = {
   rateMode: 'dotplot',
@@ -19,16 +23,59 @@ const defaultState: ScenarioState = {
 };
 
 describe('allocation service view model', () => {
-  it('defaults give cash34 equities39 hedges27 and verdict replace_6040_high', () => {
-    const vm = buildAllocationViewModel(4.625, 4.125, 10000);
-    expect(vm.summary).toEqual({ cash: 34, equities: 39, hedgesBonds: 27 });
+  it('defaults (snapshot mid 3.875) give cash38 equities34 hedges28 and verdict replace_6040_high', () => {
+    const vm = buildAllocationViewModel(4.625, 4.125, 10000, SNAPSHOT_MID);
+    expect(vm.summary).toEqual({ cash: 38, equities: 34, hedgesBonds: 28 });
     expect(vm.verdictKey).toBe('replace_6040_high');
-    expect(vm.amounts.shortCash).toBe(3400);
-    expect(vm.vs6040.longBonds).toBe(-37);
+    expect(vm.amounts.shortCash).toBe(3800);
+    expect(vm.vs6040.longBonds).toBe(-40);
   });
   it('deep cuts flip verdict to rebuild_bonds', () => {
-    const vm = buildAllocationViewModel(1.125, 0.625, 10000);
+    const vm = buildAllocationViewModel(1.125, 0.625, 10000, SNAPSHOT_MID);
     expect(vm.verdictKey).toBe('rebuild_bonds');
+  });
+});
+
+describe('largest-remainder amount rounding', () => {
+  const weights = {
+    shortCash: 38,
+    valueEquity: 27,
+    inflationHedge: 22,
+    growthEquity: 7,
+    floatingBond: 6,
+    longBonds: 0,
+  } as const;
+
+  it('odd budget 999 distributes leftover dollars to largest remainders and sums exactly', () => {
+    const amounts = largestRemainderAmounts(999, weights);
+    expect(amounts).toEqual({
+      shortCash: 379,
+      valueEquity: 270,
+      inflationHedge: 220,
+      growthEquity: 70,
+      floatingBond: 60,
+      longBonds: 0,
+    });
+    expect(Object.values(amounts).reduce((s, v) => s + v, 0)).toBe(999);
+  });
+
+  it('amounts sum exactly to the budget across awkward budgets', () => {
+    for (const budget of [0, 1, 2, 999, 3333, 10001, 123456]) {
+      const amounts = largestRemainderAmounts(budget, weights);
+      const sum = Object.values(amounts).reduce((s, v) => s + v, 0);
+      expect(sum).toBe(budget);
+      for (const [key, w] of Object.entries(weights)) {
+        const exact = (budget * w) / 100;
+        expect(Math.abs(amounts[key as keyof typeof amounts] - exact)).toBeLessThan(1);
+      }
+    }
+  });
+
+  it('view-model amounts never drift from the requested budget', () => {
+    for (const budget of [999, 3333, 77777]) {
+      const vm = buildAllocationViewModel(4.625, 4.125, budget, SNAPSHOT_MID);
+      expect(Object.values(vm.amounts).reduce((s, v) => s + v, 0)).toBe(budget);
+    }
   });
 });
 
@@ -43,6 +90,7 @@ describe('bond decision service', () => {
       bondShockBp: 50,
       r2027: 4.625,
       r2028: 4.125,
+      currentFedMid: SNAPSHOT_MID,
     });
     expect(vm.scenarios.map((s) => s.kind)).toEqual(['recommended', 'custom', 'full']);
     expect(vm.recommendedPct).toBe(0);
@@ -77,6 +125,13 @@ describe('TC-15 url scenario round-trip and clamping', () => {
 
   it('default state serializes to empty string', () => {
     expect(serializeScenario(defaultState)).toBe('');
+  });
+
+  it('clampScenarioNumber falls back to field default for non-finite input (no NaN poisoning)', () => {
+    expect(clampScenarioNumber('custom2027', Number.NaN)).toBe(4.625);
+    expect(clampScenarioNumber('investBudgetUsd', Number.POSITIVE_INFINITY)).toBe(10000);
+    expect(clampScenarioNumber('customSellPct', 37)).toBe(37);
+    expect(clampScenarioNumber('currentLossPct', 999)).toBe(80);
   });
 });
 

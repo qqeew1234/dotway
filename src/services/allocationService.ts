@@ -44,14 +44,48 @@ export function verdictKeyForPressure(hikePressure: number): VerdictKey {
   return 'rebuild_bonds';
 }
 
-export function buildAllocationViewModel(r2027: number, r2028: number, budgetUsd: number): AllocationViewModel {
-  const weights = calcAllocation(r2027, r2028);
-  const hikePressure = calcHikePressure(r2027, r2028);
+/**
+ * Largest-remainder rounding: floor every share, then hand the leftover
+ * dollars to the buckets with the largest fractional remainders so the
+ * displayed amounts always sum exactly to the (rounded) budget.
+ */
+export function largestRemainderAmounts(
+  budgetUsd: number,
+  weights: AllocationWeights,
+): Record<AllocationKey, number> {
+  const budget = Math.max(0, budgetUsd);
+  const exact = ALLOCATION_KEYS.map((key) => (budget * weights[key]) / 100);
+  const amounts = exact.map((v) => Math.floor(v));
+  const target = Math.round(budget);
+  let remainder = target - amounts.reduce((sum, v) => sum + v, 0);
+  const order = ALLOCATION_KEYS.map((_, i) => i).sort((a, b) => {
+    const fa = exact[a] - Math.floor(exact[a]);
+    const fb = exact[b] - Math.floor(exact[b]);
+    return fb - fa || weights[ALLOCATION_KEYS[b]] - weights[ALLOCATION_KEYS[a]];
+  });
+  for (let i = 0; remainder > 0 && i < order.length; i += 1) {
+    amounts[order[i]] += 1;
+    remainder -= 1;
+  }
+  const out = {} as Record<AllocationKey, number>;
+  ALLOCATION_KEYS.forEach((key, i) => {
+    out[key] = amounts[i];
+  });
+  return out;
+}
 
-  const amounts = {} as Record<AllocationKey, number>;
+export function buildAllocationViewModel(
+  r2027: number,
+  r2028: number,
+  budgetUsd: number,
+  currentFedMid: number,
+): AllocationViewModel {
+  const weights = calcAllocation(r2027, r2028, currentFedMid);
+  const hikePressure = calcHikePressure(r2027, r2028, currentFedMid);
+
+  const amounts = largestRemainderAmounts(budgetUsd, weights);
   const vs6040 = {} as Record<AllocationKey, number>;
   for (const key of ALLOCATION_KEYS) {
-    amounts[key] = Math.round((budgetUsd * weights[key]) / 100);
     vs6040[key] = weights[key] - TRADITIONAL_6040[key];
   }
 

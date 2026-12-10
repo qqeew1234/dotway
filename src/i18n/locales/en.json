@@ -3,7 +3,8 @@
     "title": "DotWay | Fed Dot Plot USD Asset Allocation & TLT Sell Calculator",
     "description": "Instant USD ETF allocation (SGOV, SCHD, GLD) and existing bond (TLT, IEF, AGG) hold-vs-switch calculator grounded in the latest FOMC Dot Plot and US Treasury yields.",
     "ogTitle": "FOMC Done. Bonds or Stocks With Your USD Today? | DotWay",
-    "ogDescription": "See your optimal USD ETF mix and simulate holding vs. switching underwater TLT/IEF bonds in 3 seconds."
+    "ogDescription": "See your optimal USD ETF mix and simulate holding vs. switching underwater TLT/IEF bonds in 3 seconds.",
+    "noJs": "JavaScript is off: the verdict, allocation table, and FAQ above are fully readable; the rate sliders and copy buttons need JavaScript enabled."
   },
   "nav": {
     "brandTagline": "Your USD allocation, the Dot Way.",
@@ -12,7 +13,8 @@
     "copied": "Copied!",
     "linkCopied": "Scenario link copied",
     "themeLight": "Light",
-    "themeDark": "Dark"
+    "themeDark": "Dark",
+    "copyFailed": "Copy failed — select and copy manually"
   },
   "freshness": {
     "updatedAgo": "Updated {date}",

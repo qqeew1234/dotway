@@ -29,6 +29,31 @@ export const marketBriefOutputSchema = z.object({
   ko: briefCopySchema(BRIEF_LIMITS.koHeadlineMax, BRIEF_LIMITS.koFieldMax),
 });
 
+/** Full committed-file schema (wrapper + locales). Used to gate sync writes. */
+export const marketBriefSchema = z.object({
+  briefId: z.string().trim().min(1),
+  updatedAt: z.string().trim().min(1),
+  locales: marketBriefOutputSchema,
+  modelUsed: z.enum([
+    'providerA:primary',
+    'providerA:secondary',
+    'providerA:tertiary',
+    'providerA:quaternary',
+    'providerB:primary',
+    'providerB:secondary',
+    'rule_fallback',
+  ]),
+});
+
+export function parseMarketBrief(value: unknown): MarketBrief {
+  return marketBriefSchema.parse(value) as MarketBrief;
+}
+
+/** Content equality ignoring volatile timestamps (briefId/updatedAt). */
+export function briefContentEqual(a: MarketBrief, b: MarketBrief): boolean {
+  return a.modelUsed === b.modelUsed && JSON.stringify(a.locales) === JSON.stringify(b.locales);
+}
+
 export interface ProviderRequest {
   provider: string;
   model: string;

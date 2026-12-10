@@ -5,12 +5,12 @@ import en from '../../i18n/locales/en.json';
 import { t } from '../../i18n/index';
 
 export function getStaticPaths() {
-  return [{ params: { date: '2026-12-10' } }];
+  return [{ params: { date: brief.updatedAt.slice(0, 10) } }];
 }
 const { date } = Astro.params;
 const copy = brief.locales.en;
 ---
-<Layout locale="en" path={`/brief/${date}`}>
+<Layout locale="en" path={`/brief/${date}`} title={t('en', en.archive.briefTitle, { date: date ?? '' })} description={copy.headline}>
   <main class="dw-wrap">
     <section class="card">
       <h1>{t('en', en.archive.briefTitle, { date: date ?? '' })}</h1>

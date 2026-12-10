@@ -1,16 +1,17 @@
 ---
 import Layout from '../../../layouts/BaseLayout.astro';
-import snapshot from '../../../config/macroSnapshots/2026-12.json';
+import snapshot from '../../../config/macroSnapshots/latest.json';
 import ko from '../../../i18n/locales/ko.json';
 import { t } from '../../../i18n/index';
 
 export function getStaticPaths() {
-  return [{ params: { ym: '2026-12' } }];
+  return [{ params: { ym: snapshot.asOfDate.slice(0, 7) } }];
 }
 const { ym } = Astro.params;
 const title = t('ko', ko.archive.fomcTitle, { ym: ym ?? '' });
+const description = `${title} — ${ko.archive.fedFunds}: ${snapshot.fedFunds.lower.toFixed(2)}%–${snapshot.fedFunds.upper.toFixed(2)}% · ${ko.archive.dotPath}: ${snapshot.dotPlot.y2027}% (2027)`;
 ---
-<Layout locale="ko" path={`/ko/fomc/${ym}`}>
+<Layout locale="ko" path={`/ko/fomc/${ym}`} title={title} description={description}>
   <main class="dw-wrap">
     <section class="card">
       <h1>{title}</h1>

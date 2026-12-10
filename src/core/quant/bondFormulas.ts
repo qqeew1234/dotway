@@ -1,4 +1,4 @@
-import { QUANT_PARAMS, CURRENT_FED_MID, OFFICIAL_DOT_2027, type BondKey } from '../../config/quantParams';
+import { QUANT_PARAMS, OFFICIAL_DOT_2027, type BondKey } from '../../config/quantParams';
 import { clamp } from './allocationFormulas';
 
 export function calcBondReturn(bondKey: BondKey, deltaYield: number, years: 1 | 2): number {
@@ -21,9 +21,9 @@ export interface SgovReturns {
   return2Y: number;
 }
 
-export function calcSgovReturns(r2027: number, r2028: number): SgovReturns {
+export function calcSgovReturns(r2027: number, r2028: number, currentFedMid: number): SgovReturns {
   const d = QUANT_PARAMS.destinations;
-  const rateYear1 = Math.max(d.sgovMinRate, (CURRENT_FED_MID + r2027) / 200 - d.sgovExpenseDrag);
+  const rateYear1 = Math.max(d.sgovMinRate, (currentFedMid + r2027) / 200 - d.sgovExpenseDrag);
   const rateYear2 = Math.max(d.sgovMinRate, (r2027 + r2028) / 200 - d.sgovExpenseDrag);
   return {
     rateYear1,
@@ -32,9 +32,9 @@ export function calcSgovReturns(r2027: number, r2028: number): SgovReturns {
   };
 }
 
-export function calcSgovShockReturn(r2027: number, shockBp: number): number {
+export function calcSgovShockReturn(r2027: number, shockBp: number, currentFedMid: number): number {
   const d = QUANT_PARAMS.destinations;
-  const rateYear1 = Math.max(d.sgovMinRate, (CURRENT_FED_MID + r2027) / 200 - d.sgovExpenseDrag);
+  const rateYear1 = Math.max(d.sgovMinRate, (currentFedMid + r2027) / 200 - d.sgovExpenseDrag);
   const deltaYield = shockBp / 10000;
   return Math.max(d.sgovMinRate, rateYear1 + 0.5 * deltaYield);
 }

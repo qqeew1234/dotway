@@ -54,7 +54,7 @@ export function BondComparePanel(props: Props) {
       </div>
 
       <div className="controls-row">
-        <span style={{ fontWeight: 700, fontSize: 13 }}>{dict.bond.lossLabel}</span>
+        <label htmlFor="dw-loss" style={{ fontWeight: 700, fontSize: 13 }}>{dict.bond.lossLabel}</label>
         {props.lossPresets.map((preset) => (
           <button
             key={preset.value}
@@ -66,6 +66,7 @@ export function BondComparePanel(props: Props) {
           </button>
         ))}
         <input
+          id="dw-loss"
           type="number"
           min={0}
           max={80}
@@ -73,7 +74,6 @@ export function BondComparePanel(props: Props) {
           value={props.lossPct}
           onChange={(e) => props.onLossChange(Number(e.target.value) || 0)}
           style={{ width: 90 }}
-          aria-label={dict.bond.lossLabel}
         />
         <span className="num">-{props.lossPct}%</span>
       </div>
@@ -101,6 +101,7 @@ export function BondComparePanel(props: Props) {
           <button
             type="button"
             className={props.destKey === 'stock' ? 'active' : undefined}
+            aria-pressed={props.destKey === 'stock'}
             onClick={() => props.onSelectDest('stock')}
           >
             {dict.bond.destStock}
@@ -108,6 +109,7 @@ export function BondComparePanel(props: Props) {
           <button
             type="button"
             className={props.destKey === 'sgov' ? 'active' : undefined}
+            aria-pressed={props.destKey === 'sgov'}
             onClick={() => props.onSelectDest('sgov')}
           >
             {dict.bond.destSgov}

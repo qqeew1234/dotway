@@ -52,7 +52,9 @@ const FIELD_RANGES: Record<NumericScenarioField, { min: number; max: number }> =
 
 export function clampScenarioNumber(field: NumericScenarioField, value: number): number {
   const range = FIELD_RANGES[field];
-  if (!Number.isFinite(value)) return value;
+  // Non-finite input (NaN/Infinity from a cleared number field) must fall back
+  // to the field default — propagating NaN poisons every derived calculation.
+  if (!Number.isFinite(value)) return STATE_DEFAULTS[field];
   return clamp(value, range.min, range.max);
 }
 

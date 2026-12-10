@@ -3,7 +3,8 @@
     "title": "DotWay | 연준 FOMC 점도표 미국 달러 자산배분 · TLT 매도 계산기",
     "description": "최신 연준 FOMC 점도표와 미국 국채 금리 기준으로 전통 60/40 대신 지금 매수할 미국 ETF(SGOV·SCHD·GLD) 비중과 보유 중인 TLT·IEF 매각 vs 주식 전환 수익을 자동 계산합니다.",
     "ogTitle": "FOMC 끝. 지금 내 달러, 채권 살까 주식 살까? | DotWay",
-    "ogDescription": "연준 점도표로 3초 만에 확인하는 오늘의 미국 ETF 비중 & 물린 미국채(TLT·IEF) 보유 vs 주식 전환 계산기"
+    "ogDescription": "연준 점도표로 3초 만에 확인하는 오늘의 미국 ETF 비중 & 물린 미국채(TLT·IEF) 보유 vs 주식 전환 계산기",
+    "noJs": "JavaScript가 꺼져 있습니다: 위의 판정·배분표·FAQ는 그대로 읽을 수 있고, 금리 슬라이더와 복사 버튼은 JavaScript가 필요합니다."
   },
   "nav": {
     "brandTagline": "점도표가 답하는 오늘의 달러 배분",
@@ -12,7 +13,8 @@
     "copied": "복사 완료!",
     "linkCopied": "공유 링크가 복사됐습니다",
     "themeLight": "라이트",
-    "themeDark": "다크"
+    "themeDark": "다크",
+    "copyFailed": "복사에 실패했습니다 — 직접 선택해 복사하세요"
   },
   "freshness": {
     "updatedAgo": "{date} 업데이트",

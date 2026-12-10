@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, globSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const failures = [];
@@ -38,7 +38,33 @@ expectIncludes(en, 'Bonds or Stocks With Your USD Today', 'en hero title in SSR 
 expectIncludes(ko, '지금 내 달러', 'ko hero title in SSR HTML');
 expectIncludes(en, 'SGOV', 'en default tickers in SSR HTML');
 expectIncludes(ko, 'SGOV', 'ko default tickers in SSR HTML');
-expectRegex(en, /34%/, 'en default cash weight 34% in SSR HTML');
+expectRegex(en, /37%/, 'en default cash weight 37% in SSR HTML (dotplot rates vs snapshot mid baseline)');
+
+// security headers (public/_headers ships verbatim to Cloudflare Pages)
+expectIncludes('dist/_headers', 'Content-Security-Policy:', 'CSP header');
+expectIncludes('dist/_headers', "default-src 'self'", 'CSP default-src self');
+expectIncludes('dist/_headers', "object-src 'none'", 'CSP object-src none');
+expectIncludes('dist/_headers', "frame-ancestors 'none'", 'CSP frame-ancestors none');
+expectIncludes('dist/_headers', 'X-Content-Type-Options: nosniff', 'nosniff header');
+expectIncludes('dist/_headers', 'Cache-Control: public, max-age=31536000, immutable', 'immutable _astro cache');
+
+// no source maps in production output
+if (globSync('dist/**/*.map').length > 0) failures.push('dist: source maps must not ship to production');
+
+// per-page SEO: archive titles are unique, 404 is noindex without JSON-LD
+const snapshotForDist = JSON.parse(readFileSync('src/config/macroSnapshots/latest.json', 'utf8'));
+const briefForDist = JSON.parse(readFileSync('src/config/macroSnapshots/latestBrief.json', 'utf8'));
+const fomcYm = snapshotForDist.asOfDate.slice(0, 7);
+const briefDate = briefForDist.updatedAt.slice(0, 10);
+expectIncludes(`dist/fomc/${fomcYm}/index.html`, `FOMC Snapshot ${fomcYm}`, 'fomc archive own title');
+expectIncludes(`dist/brief/${briefDate}/index.html`, `Market Brief ${briefDate}`, 'brief archive own title');
+expectIncludes('dist/404.html', 'name="robots" content="noindex, follow"', '404 noindex');
+expectIncludes('dist/404.html', '<title>404 — DotWay</title>', '404 own title');
+if (existsSync('dist/404.html') && readFileSync('dist/404.html', 'utf8').includes('FAQPage')) {
+  failures.push('dist/404.html: JSON-LD must not ship on the noindex 404 page');
+}
+expectIncludes(en, 'name="twitter:card"', 'twitter card meta');
+expectIncludes(en, '<noscript>', 'no-JS fallback note');
 
 // sitemap + robots
 expectIncludes('dist/sitemap.xml', 'hreflang="ko"', 'sitemap hreflang ko');
