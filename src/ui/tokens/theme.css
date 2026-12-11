@@ -15,10 +15,18 @@ html[lang="ko"] body { font-family: "Pretendard", Inter, -apple-system, "Segoe U
 a { color: var(--brand); }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .dw-wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px 96px; }
-.dw-header { position: sticky; top: 0; z-index: 30; height: 64px; display: flex; align-items: center; gap: 12px; background: var(--card); border-bottom: 1px solid var(--border); padding: 0 16px; }
-.dw-header .spacer { flex: 1; }
-.dw-logo { font-weight: 800; font-size: 20px; letter-spacing: -0.02em; }
+.dw-header { position: sticky; top: 0; z-index: 30; height: 64px; display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; background: var(--card); border-bottom: 1px solid var(--border); padding: 0 16px; }
+.dw-header .spacer { flex: 1; min-width: 0; }
+.dw-brand-dual { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-width: 0; }
+.dw-hub-link { display: inline-flex; align-items: center; flex-shrink: 0; line-height: 0; border-radius: 6px; }
+.dw-hub-logo { width: 22px; height: 22px; border-radius: 6px; opacity: 0.78; transition: opacity 0.18s ease; display: block; }
+.dw-hub-link:hover .dw-hub-logo, .dw-hub-link:focus-visible .dw-hub-logo { opacity: 1; }
+.dw-dual-separator { color: var(--muted); font-size: 14px; line-height: 1; opacity: 0.28; flex-shrink: 0; user-select: none; }
+.dw-logo { font-weight: 800; font-size: 20px; letter-spacing: -0.02em; white-space: nowrap; flex-shrink: 0; }
 .dw-logo span { color: var(--brand); }
+.dw-hub-corner { position: fixed; right: 12px; bottom: 12px; z-index: 40; width: 28px; height: 28px; display: inline-flex; align-items: center; line-height: 0; border-radius: 6px; opacity: 0.78; transition: opacity 0.18s ease; }
+.dw-hub-corner img { width: 28px; height: 28px; border-radius: 6px; display: block; }
+.dw-hub-corner:hover, .dw-hub-corner:focus-visible { opacity: 1; }
 .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--muted); background: var(--card); }
 .btn { border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .dw-header .chip { white-space: nowrap; }
@@ -81,7 +89,8 @@ details.faq p { color: var(--muted); line-height: 1.65; }
 .mobile-dock-pill { display: none; }
 @media (max-width: 640px) {
   .summary-bar div { font-size: 10px; }
-  .dw-header { height: 52px; }
+  .dw-header { height: 52px; gap: 8px; padding: 0 12px; }
+  .dw-brand-dual { gap: 5px; }
   .dw-header .hide-mobile { display: none; }
   .macro-strip { grid-template-columns: repeat(2, 1fr); }
   .bond-cards, .chart-grid { grid-template-columns: 1fr; }

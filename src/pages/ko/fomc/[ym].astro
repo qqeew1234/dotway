@@ -11,7 +11,7 @@ const { ym } = Astro.params;
 const title = t('ko', ko.archive.fomcTitle, { ym: ym ?? '' });
 const description = `${title} — ${ko.archive.fedFunds}: ${snapshot.fedFunds.lower.toFixed(2)}%–${snapshot.fedFunds.upper.toFixed(2)}% · ${ko.archive.dotPath}: ${snapshot.dotPlot.y2027}% (2027)`;
 ---
-<Layout locale="ko" path={`/ko/fomc/${ym}`} title={title} description={description}>
+<Layout locale="ko" path={`/ko/fomc/${ym}`} title={title} description={description} hubCorner>
   <main class="dw-wrap">
     <section class="card">
       <h1>{title}</h1>

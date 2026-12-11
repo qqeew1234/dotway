@@ -1,6 +1,6 @@
 ---
 import '../ui/tokens/theme.css';
-import { SITE_URL, type Locale } from '../config/siteConfig';
+import { SITE_URL, YUNYUN_HUB_LOGO_LIGHT, YUNYUN_HUB_URL, type Locale } from '../config/siteConfig';
 import en from '../i18n/locales/en.json';
 import ko from '../i18n/locales/ko.json';
 import { getLocalizedPath, buildFaqJsonLd, buildWebAppJsonLd } from '../i18n/index';
@@ -12,9 +12,11 @@ interface Props {
   description?: string;
   /** Error/utility pages: emit robots noindex and skip structured data. */
   noindex?: boolean;
+  /** Header-less (archive/404) pages: render the small fixed Yunyun hub corner link instead of the header dual-logo. */
+  hubCorner?: boolean;
 }
 
-const { locale, path, noindex = false } = Astro.props as Props;
+const { locale, path, noindex = false, hubCorner = false } = Astro.props as Props;
 const dict = locale === 'ko' ? ko : en;
 const canonical = new URL(path, SITE_URL).toString();
 const altEn = new URL(getLocalizedPath(path, 'en'), SITE_URL).toString();
@@ -53,6 +55,11 @@ const ogDescription = Astro.props.description ?? dict.seo.ogDescription;
   </head>
   <body>
     <slot />
+    {hubCorner && (
+      <a class="dw-hub-corner" href={YUNYUN_HUB_URL} aria-label={dict.nav.hubLabel}>
+        <img src={YUNYUN_HUB_LOGO_LIGHT} width="28" height="28" alt="" />
+      </a>
+    )}
     <noscript><p class="footer-note">{dict.seo.noJs}</p></noscript>
   </body>
 </html>

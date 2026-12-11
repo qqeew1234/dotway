@@ -56,6 +56,8 @@ describe('TC-12 GitHub Actions pipeline structure (mock/no-key validation)', () 
     // external origins must still be blocked.
     expect(raw).not.toMatch(/script-src[^;]*https?:/);
     expect(raw).not.toMatch(/default-src[^;]*\*/);
+    // hub dual-logo images load from yunyun.page; scripts from external origins stay blocked above
+    expect(raw).toContain("img-src 'self' data: https://yunyun.page");
   });
 
   it('deploy and sync-redeploy workflows run check:dist before shipping dist', () => {

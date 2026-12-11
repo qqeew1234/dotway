@@ -66,6 +66,21 @@ if (existsSync('dist/404.html') && readFileSync('dist/404.html', 'utf8').include
 expectIncludes(en, 'name="twitter:card"', 'twitter card meta');
 expectIncludes(en, '<noscript>', 'no-JS fallback note');
 
+// Yunyun hub dual-logo in header (SSR renders the light-theme mark); CSP must allow the hub image origin
+for (const file of [en, ko]) {
+  expectIncludes(file, 'href="https://yunyun.page"', 'yunyun hub dual-logo link in header');
+  expectIncludes(file, 'dw-hub-logo', 'yunyun hub logo img in header');
+  expectIncludes(file, 'https://yunyun.page/favicon.svg', 'yunyun hub light logo in SSR header');
+  if (readFileSync(file, 'utf8').includes('dw-hub-corner')) {
+    failures.push(`${file}: corner hub link must not duplicate the header dual-logo`);
+  }
+}
+expectIncludes('dist/_headers', "img-src 'self' data: https://yunyun.page", 'CSP img-src allows yunyun hub logos');
+// header-less pages get the small corner hub link instead
+expectIncludes('dist/404.html', 'dw-hub-corner', '404 corner hub link');
+expectIncludes(`dist/fomc/${fomcYm}/index.html`, 'dw-hub-corner', 'fomc archive corner hub link');
+expectIncludes(`dist/brief/${briefDate}/index.html`, 'dw-hub-corner', 'brief archive corner hub link');
+
 // sitemap + robots
 expectIncludes('dist/sitemap.xml', 'hreflang="ko"', 'sitemap hreflang ko');
 expectIncludes('dist/sitemap.xml', 'https://dotway.yunyun.page/ko/bond/tlt', 'sitemap ko bond url');
@@ -86,6 +101,7 @@ if (existsSync('dist')) {
   if (!all.includes('tabular-nums')) failures.push('dist: tabular-nums missing');
   if (!all.includes('bottom-sheet')) failures.push('dist: bottom-sheet (mobile sheet) missing');
   if (!all.includes('DotWay')) failures.push('dist: DotWay brand missing');
+  if (/<script[^>]+src="https:\/\/yunyun\.page/i.test(all)) failures.push('dist: floating yunyun hub widget script must not ship');
 } else {
   failures.push('dist/ missing — run npm run build first');
 }

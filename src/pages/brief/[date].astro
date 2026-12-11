@@ -10,7 +10,7 @@ export function getStaticPaths() {
 const { date } = Astro.params;
 const copy = brief.locales.en;
 ---
-<Layout locale="en" path={`/brief/${date}`} title={t('en', en.archive.briefTitle, { date: date ?? '' })} description={copy.headline}>
+<Layout locale="en" path={`/brief/${date}`} title={t('en', en.archive.briefTitle, { date: date ?? '' })} description={copy.headline} hubCorner>
   <main class="dw-wrap">
     <section class="card">
       <h1>{t('en', en.archive.briefTitle, { date: date ?? '' })}</h1>
