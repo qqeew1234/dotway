@@ -228,19 +228,30 @@ export function DotWayApp(props: DotWayAppProps) {
     <div className="dw-wrap">
       <header className="dw-header">
         <span className="dw-brand-dual">
-          <a className="dw-hub-link" href={YUNYUN_HUB_URL} aria-label={dict.nav.hubLabel}>
+          <a className="dw-hub-link" href={YUNYUN_HUB_URL} aria-label={dict.nav.hubLabel} draggable={false}>
             <img
               className="dw-hub-logo"
               src={state.theme === 'dark' ? YUNYUN_HUB_LOGO_DARK : YUNYUN_HUB_LOGO_LIGHT}
-              width={22}
-              height={22}
+              width={32}
+              height={32}
               alt=""
+              draggable={false}
             />
           </a>
-          <span className="dw-dual-separator" aria-hidden="true">/</span>
-          <span className="dw-logo">
-            Dot<span>Way</span>
-          </span>
+          <span className="dw-dual-separator" aria-hidden="true" />
+          <a className="dw-service-link" href="/" draggable={false}>
+            <img
+              className="dw-service-logo"
+              src="/favicon.svg"
+              width={32}
+              height={32}
+              alt=""
+              draggable={false}
+            />
+            <span className="dw-logo">
+              Dot<span>Way</span>
+            </span>
+          </a>
         </span>
         <span className="neu hide-mobile" style={{ fontSize: 12, fontWeight: 600 }}>{dict.nav.brandTagline}</span>
         <span className="spacer" />
