@@ -1,18 +1,18 @@
 {
-  "briefId": "2026-12-11T22:56:39Z",
-  "updatedAt": "2026-12-11T22:56:39.902Z",
+  "briefId": "2026-12-12T13:50:36Z",
+  "updatedAt": "2026-12-12T13:50:36.244Z",
   "locales": {
     "en": {
-      "headline": "Dot Plot Shifts Higher to 4.6% in 2027; VIX at 26.23",
-      "marketMove": "As of 2026-12-11, the S&P 500 stands at 7046.57 with VIX at 26.23, while Treasury yields sit at 4.78% (2Y), 4.93% (10Y), and 5.35% (20Y).",
-      "verdictImpact": "The Fed Funds target holds at 4.00%-4.25%, while the dot plot rose to 4.1% for 2026 and 4.6% for 2027 from prior projections of 3.625% and 4.1%.",
-      "watchToday": "Monitor 2026 PCE at 3.7% (core 3.3%) alongside 2.9% GDP growth and how the 2027 core PCE projection of 2.7% aligns with the higher rate path."
+      "headline": "Dot Plot Shifts Higher With 10Y Yield at 4.93% and VIX at 26.23",
+      "marketMove": "As of 2026-12-12, S&P 500 stands at 7,066.17 with VIX at 26.23, while Treasury yields sit at 4.78% (2Y), 4.93% (10Y), and 5.35% (20Y).",
+      "verdictImpact": "The Fed funds range is 4.00%-4.25%, while the dot plot shifted higher across 2026-2029 and the longer run (3.4% vs 3.2% prior), pointing to a firmer rate path.",
+      "watchToday": "Watch how 2026 PCE (3.7%), core PCE (3.3%), and GDP growth (2.9%) projections interact with the higher 2027 dot plot of 4.6%."
     },
     "ko": {
-      "headline": "2027년 점도표 4.6% 상향, VIX 26.23 기록",
-      "marketMove": "2026-12-11 기준 S&P 500은 7046.57, VIX는 26.23을 기록했으며 국채 금리는 2년물 4.78%, 10년물 4.93%, 20년물 5.35%입니다.",
-      "verdictImpact": "연방기금금리 목표 범위 4.00%~4.25% 속에서 2026년과 2027년 점도표가 기존 3.625%, 4.1%에서 각각 4.1%, 4.6%로 높아졌습니다.",
-      "watchToday": "2026년 PCE 3.7%(근원 3.3%)와 GDP 2.9% 성장세, 그리고 2027년 근원 PCE 전망치 2.7%와 금리 경로 간 균형을 주시할 시점입니다."
+      "headline": "점도표 상향 속 10년물 4.93%·VIX 26.23 기록",
+      "marketMove": "2026-12-12 기준 S&P 500은 7,066.17, VIX는 26.23이며 국채 금리는 2년물 4.78%, 10년물 4.93%, 20년물 5.35%입니다.",
+      "verdictImpact": "기준금리는 4.00%~4.25%이며 점도표가 2026~2029년 및 장기 전망(3.4%, 기존 3.2%) 전반에서 상향되어 높아진 금리 경로를 시사합니다.",
+      "watchToday": "2026년 PCE(3.7%)·근원 PCE(3.3%)와 GDP 성장률(2.9%) 전망이 2027년 4.6% 점도표 경로와 어떻게 맞물리는지 주시하세요."
     }
   },
   "modelUsed": "gemini:hydrogen"
