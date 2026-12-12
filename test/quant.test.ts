@@ -3,9 +3,10 @@ import { calcAllocation } from '../src/core/quant/allocationFormulas';
 import { simulateSplit, getRecommendedSellPct, syncBondSlidersFromTop } from '../src/core/quant/splitSimulator';
 import latest from '../src/config/macroSnapshots/latest.json';
 
-// Single-source baseline: the committed live snapshot's fed funds midpoint.
-// When a sync moves fedFunds.mid, TC-01/TC-03 expectations must be recalibrated.
+// Grid and scenario tests use the live snapshot midpoint. TC-01 is a fixed
+// calibration case and intentionally supplies its own baseline below.
 const SNAPSHOT_MID = latest.fedFunds.mid;
+const CALIBRATION_MID = 3.875;
 
 const base = {
   principal: 10000,
@@ -21,8 +22,8 @@ const base = {
 };
 
 describe('TC-01 default allocation matches official dot plot calibration', () => {
-  it('calcAllocation(4.625, 4.125, snapshotMid=3.875) === [38,27,22,7,6,0]', () => {
-    const r = calcAllocation(4.625, 4.125, SNAPSHOT_MID);
+  it('calcAllocation(4.625, 4.125, mid=3.875) === [38,27,22,7,6,0]', () => {
+    const r = calcAllocation(4.625, 4.125, CALIBRATION_MID);
     expect([r.shortCash, r.valueEquity, r.inflationHedge, r.growthEquity, r.floatingBond, r.longBonds]).toEqual([38, 27, 22, 7, 6, 0]);
   });
 });

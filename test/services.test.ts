@@ -5,8 +5,10 @@ import { clampScenarioNumber, parseScenario, serializeScenario, type ScenarioSta
 import { buildCopyReport } from '../src/services/exportService';
 import latest from '../src/config/macroSnapshots/latest.json';
 
-// Single-source baseline from the committed live snapshot (see quant.test.ts).
+// Live snapshot baseline for scenario tests. The default allocation assertion
+// is a fixed calibration case, independent of scheduled snapshot updates.
 const SNAPSHOT_MID = latest.fedFunds.mid;
+const CALIBRATION_MID = 3.875;
 
 const defaultState: ScenarioState = {
   rateMode: 'dotplot',
@@ -23,8 +25,8 @@ const defaultState: ScenarioState = {
 };
 
 describe('allocation service view model', () => {
-  it('defaults (snapshot mid 3.875) give cash38 equities34 hedges28 and verdict replace_6040_high', () => {
-    const vm = buildAllocationViewModel(4.625, 4.125, 10000, SNAPSHOT_MID);
+  it('defaults (calibration mid 3.875) give cash38 equities34 hedges28 and verdict replace_6040_high', () => {
+    const vm = buildAllocationViewModel(4.625, 4.125, 10000, CALIBRATION_MID);
     expect(vm.summary).toEqual({ cash: 38, equities: 34, hedgesBonds: 28 });
     expect(vm.verdictKey).toBe('replace_6040_high');
     expect(vm.amounts.shortCash).toBe(3800);
